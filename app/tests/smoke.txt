@@ -1,4 +1,4 @@
-# The Phase 1 shell in the host simulator: ./build.sh --host, then
+# The shell's keys, MIDI in and screen reader in the host simulator: ./build.sh --host, then
 #   app/build/host/fizzbang_host app/tests/smoke.txt app/build/host
 wait 600
 shot boot.png
@@ -29,4 +29,4 @@ wait 1500
 expect active0 0
 listen
 wait 100
-said FIZZBANG. ENGINE TEST
+said FIZZBANG. PROJECT 1. STOPPED

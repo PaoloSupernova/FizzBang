@@ -85,7 +85,7 @@ Times use one curve: 1 ms x 2^(v/11), from 1 ms (0) to about 3 s (127). Attack a
 
 Each macro drives up to four target parameters (`fzb_sound_t.macro`), each with a depth of -64..+63. The target's value moves by (macro - 64) x depth / 64, clamped to its range. Macros apply after step locks, so a locked macro value works too.
 
-A hit carries up to 16 step locks (`FZB_STEP_LOCKS`); the pattern-wide cap belongs to Phase 2.
+A hit carries up to 16 step locks (`FZB_STEP_LOCKS`); a pattern holds up to 256 (`FZB_PATTERN_LOCKS`, `docs/FORMAT.md`). The sequencer that triggers the engine is in `docs/SEQUENCER.md`.
 
 ## Master parameters (not lockable)
 

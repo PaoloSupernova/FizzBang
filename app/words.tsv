@@ -2,6 +2,17 @@
 # FizzBang's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
 # url: https://paolosupernova.github.io/fizzbang/words/
 FIZZBANG	fizzbang
-ENGINE TEST	engine test
 TRACK	track
 CPU	C P U
+PROJECT	project
+UNSAVED	unsaved
+PLAYING	playing
+STOPPED	stopped
+SAVING	saving
+SAVED	saved
+SAVE FINISHED	save finished
+SAVE FAILED	save failed
+UNSAVED WORK	unsaved work
+RESTORED	restored
+AUTOSAVE	auto save
+PAUSED	paused

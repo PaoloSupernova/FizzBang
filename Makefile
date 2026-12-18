@@ -2,7 +2,9 @@
 # FizzBang's host builds: the engine's offline renderer and its tests. The firmware, the host simulator and the
 # browser emulator build through fm1-base (./build.sh).
 #   make            the renderer and the tests
-#   make test       unit tests, then the golden hashes
+#   make test       unit tests (engine, sequencer, format, scratch, store layout), the loader fuzzer, the golden hashes
+#   make sim        the app in fm1-base's host simulator, with its test scripts (app/tests)
+#   make libfuzz    the loader under libFuzzer for FUZZ_SECS seconds (clang and its sanitiser runtimes)
 #   make sanitize   the same under AddressSanitizer and UndefinedBehaviorSanitizer
 #   make golden     rewrite tests/golden/engine.txt (after a deliberate change to the sound)
 #   make wav        every scene as a WAV file in build/wav
@@ -14,7 +16,8 @@ CFLAGS_COMMON := -std=c99 -ffp-contract=off -Wall -Wextra -Wpedantic -Wdouble-pr
 CFLAGS ?= -O2
 ENGINE_STRICT := -Werror -Wconversion -Wno-sign-conversion
 
-all: $(OUT)/fzb_render $(OUT)/engine_test
+TESTS := engine_test seq_test format_test scratch_test store_test fuzz_format
+all: $(OUT)/fzb_render $(addprefix $(OUT)/,$(TESTS))
 
 $(OUT)/engine.a: $(ENGINE) app/engine/*.h | $(OUT)
 	rm -f $(OUT)/eng_*.o
@@ -27,15 +30,46 @@ $(OUT)/fzb_render: host/fzb_render.c host/scenes.c host/scenes.h $(OUT)/engine.a
 $(OUT)/engine_test: tests/engine_test.c host/scenes.c host/scenes.h $(OUT)/engine.a
 	$(CC) $(CFLAGS) $(CFLAGS_COMMON) -o $@ tests/engine_test.c host/scenes.c $(OUT)/engine.a -lm
 
+# fm1-base's store (base/device/storage.c, unchanged) with FizzBang's layout (app/app.h): its warnings are not ours
+$(OUT)/store_test: tests/store_test.c tests/project_check.h app/app.h $(OUT)/engine.a
+	$(CC) $(CFLAGS) -std=c99 -ffp-contract=off -Iapp -Iapp/engine -Ibase/include -Itests -w -o $@ $< $(OUT)/engine.a -lm
+
+$(OUT)/%_test: tests/%_test.c tests/project_check.h $(OUT)/engine.a
+	$(CC) $(CFLAGS) $(CFLAGS_COMMON) -Itests -Wno-unused-function -o $@ $< $(OUT)/engine.a -lm
+
+$(OUT)/fuzz_format: tests/fuzz_format.c tests/project_check.h $(OUT)/engine.a
+	$(CC) $(CFLAGS) $(CFLAGS_COMMON) -Itests -Wno-unused-function -o $@ $< $(OUT)/engine.a -lm
+
 $(OUT):
 	mkdir -p $(OUT)
 
+FUZZ ?= 20000
+FUZZ_SECS ?= 300
 test: all
 	$(OUT)/engine_test
+	$(OUT)/seq_test
+	$(OUT)/format_test
+	$(OUT)/scratch_test
+	$(OUT)/store_test
+	$(OUT)/fuzz_format $(FUZZ)
 	$(OUT)/fzb_render --check tests/golden/engine.txt
 
 golden: $(OUT)/fzb_render
 	$(OUT)/fzb_render --write tests/golden/engine.txt
+
+sim:
+	./build.sh --host
+	mkdir -p app/build/host
+	app/build/host/fizzbang_host app/tests/smoke.txt app/build/host
+	app/build/host/fizzbang_host app/tests/data.txt app/build/host
+
+# a libFuzzer build of the loader fuzzer (clang with its sanitiser runtimes), for CI or a longer local run
+libfuzz:
+	mkdir -p build/libfuzz/corpus
+	cp tests/golden/reference_v1.fzb build/libfuzz/corpus/
+	clang -std=c99 -O1 -g -ffp-contract=off -fsanitize=fuzzer,address,undefined -fno-sanitize=shift-base -DFZB_LIBFUZZER \
+	    -Iapp/engine -Ibase/include -Itests -o build/libfuzz/fuzz tests/fuzz_format.c $(ENGINE) -lm
+	build/libfuzz/fuzz -max_total_time=$(FUZZ_SECS) -max_len=60000 build/libfuzz/corpus
 
 wav: $(OUT)/fzb_render
 	mkdir -p build/wav
@@ -49,4 +83,4 @@ sanitize:
 clean:
 	rm -rf build
 
-.PHONY: all test golden wav sanitize clean
+.PHONY: all test golden wav sanitize libfuzz sim clean

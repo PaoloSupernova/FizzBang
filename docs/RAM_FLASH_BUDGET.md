@@ -1,6 +1,6 @@
 # RAM and flash budget
 
-Status: provisional. The device figures below come from fm1-base's own measurement of its template (fm1-base README, October 2026), not from a FizzBang build at the pinned commit: no device build has run yet (gap G1 in `docs/PHASE0_REPORT.md`). Since Phase 1, `./build.sh` builds FizzBang itself, so one WSL2 build by Paul gives FizzBang's own numbers in `app/build/sizes.json` (commands in `docs/PLATFORM.md`). Lines marked "est." are estimates from planned data structures; lines marked "Phase 1" are the engine's actual sizes, counted on the host.
+Status: provisional. The device figures below come from fm1-base's own measurement of its template (fm1-base README, October 2026), not from a FizzBang build at the pinned commit: no device build has run yet (gap G1 in `docs/PHASE0_REPORT.md`). Since Phase 1, `./build.sh` builds FizzBang itself, so one WSL2 build by Paul gives FizzBang's own numbers in `app/build/sizes.json` (commands in `docs/PLATFORM.md`). Lines marked "est." are estimates; lines marked "Phase 1" or "Phase 2" are actual sizes, counted on the host.
 
 ## Flash (1 MiB SPI NOR, 4 KiB sectors, default app end 0x93000)
 
@@ -9,12 +9,13 @@ Status: provisional. The device figures below come from fm1-base's own measureme
 | 0x00000 to 0x03FFF | 16 KiB | boot area: bootloader, chip key | never written |
 | 0x04000 to 0x92FFF | 572 KiB | app area; `app.bin` may be 581,564 B | firmware |
 | 0x93000 to 0x96FFF | 16 KiB (4 sectors) | `PLAT_XDATA0` | spare |
-| 0x97000 to 0xDBFFF | 276 KiB (69 sectors) | data area | project pool |
+| 0x97000 to 0xDBFFF | 276 KiB (69 sectors) | data area | project pool: 3 slots of 17 objects (Phase 2) |
 | 0xDC000 to 0xDDFFF | 8 KiB | data area | panel calibration (`OBJ_PANEL`, the platform's) |
 | 0xDE000 to 0xDFFFF | 8 KiB | data area | spare (the template's Bluetooth pair; FizzBang has none) |
 | 0xE0000 to 0xE4FFF | 20 KiB | update staging; last sector holds debug stats | never written by FizzBang |
-| 0xE5000 to 0xFBFFF | 92 KiB (23 sectors) | `PLAT_XDATA1` | autosave scratch, 2 x 11 sectors |
-| 0xFC000 to 0xFDFFF | 8 KiB | settings pair (as the template) | settings |
+| 0xE5000 to 0xFAFFF | 88 KiB (22 sectors) | `PLAT_XDATA1` | autosave scratch: copy A from 0xE5000, copy B from 0xF0000 (Phase 2) |
+| 0xFB000 to 0xFBFFF | 4 KiB | `PLAT_XDATA1` | spare |
+| 0xFC000 to 0xFDFFF | 8 KiB | settings pair (as the template) | settings: the open slot (Phase 2) |
 | 0xFE000 to 0xFEFFF | 4 KiB | spare | none |
 | 0xFF000 to 0xFFFFF | 4 KiB | `key_mac` | never written |
 
@@ -22,13 +23,13 @@ Firmware size: fm1-base's template without a radio measured 77 KB of flash. Fizz
 
 ### Store objects (fm1-base pool, one 4 KiB sector per copy, payload up to 3,840 B)
 
-| Object | Contents | Size (est.) |
+| Object | Contents | Largest (Phase 2) |
 | --- | --- | --- |
-| Pattern | 64 B header; 8 tracks x 64 steps x 4 B; up to 256 step locks x 4 B | 3,136 B |
-| Project | name, tempo, swing, kit (8 tracks x 160 B), master FX, song (64 rows x 4 B) | about 1,800 B |
-| Settings | MIDI, clock, velocity, brightness, autosave switch | under 256 B |
+| Pattern | header, then a PATTERN section: each track's steps up to its last non-default one, 4 B each; up to 256 step locks, 4 B each | 3,107 B |
+| Project | header, globals, master, song (64 rows), the eight sounds, the save stamp | 1,134 B |
+| Settings | 'F', 'Z', 'S', version, the open slot | 8 B (MIDI and clock settings join it in Phase 3) |
 
-A step packs into 32 bits: on 1, accent 1, velocity 7, micro-timing 5, ratchet count 2, ratchet rate 2, probability 7, step condition 7. The pattern object keeps 704 B free for later format versions.
+A step packs into 32 bits: on 1, accent 1, velocity 7, micro-timing 5, ratchet count 2, ratchet rate 3, probability 7, step condition 6 (`docs/FORMAT.md`). The largest pattern object leaves 733 B of its 3,840 free for later format versions.
 
 ### Slot options for the 69-sector pool
 
@@ -43,13 +44,13 @@ A project costs one object per pattern plus one. Spare sectors let a full-projec
 
 Songs: 64 rows, each a pattern and a repeat count (1 to 16). The web project manager stores any number of `.fzb` projects on a computer.
 
-A compact encoding (each track's steps stored only up to its length) would fit several short patterns in one object and raise capacity. It adds format complexity; Phase 2 can revisit it if Paul wants more slots.
+Phase 2 uses the recommended 3 x 16. Measured with fm1-base's own store code (`tests/store_test.c`): three full slots leave 18 free sectors, and each whole-slot save, 200 in a row, found room for all 17 objects, so it kept each object's previous copy. fm1-base's build check (`store_errors` in `base/tools/build.py`) passes on `app/app.h`'s layout when run on the host.
 
 ### Autosave scratch (XDATA1)
 
-Two copies of 11 sectors hold the open project. The update loader treats bytes 0xF00 to 0xF07 of each XDATA1 sector as a possible update record, and fm1-base's `plat_file_*` does not avoid them, so FizzBang's own scratch writer leaves those 8 bytes erased in each sector (Phase 2). That gives 11 x 4,088 = 44,968 B a copy.
+Two copies of 11 sectors hold the open project. The update loader treats bytes 0xF00 to 0xF07 of each XDATA1 sector as a possible update record, and fm1-base's `plat_file_*` does not avoid them, so FizzBang's own scratch writer (`app/engine/scratch.c`) leaves those 8 bytes erased in each sector. With its 32-byte head in the first sector, a copy holds 4,056 + 10 x 4,088 = 44,936 B (Phase 2).
 
-The scratch uses a compact encoding: each track's steps only up to its length, and only the locks in use. A project of 16 sixteen-step patterns with about 20 locks each needs about 13 KB. The worst case (16 patterns of 64 steps, each with 256 locks) needs about 52 KB and does not fit. In that case autosave pauses and the screen asks for a manual SAVE; nothing is lost, since the project slot still holds the last save.
+The scratch uses the compact encoding of the format: each track's steps only up to its last non-default one, and only the locks in use. A project of 16 sixteen-step patterns with 20 locks each needs about 10 KB. The worst case (16 patterns of 64 steps, each with 256 locks) needs 50,782 B and does not fit; about 14 such patterns do. In that case autosave pauses and the screen says AUTOSAVE PAUSED until the next SAVE; nothing is lost, since the slot still holds the last save. `docs/FORMAT.md` describes how SAVE also uses the scratch to finish a save that a power cut stopped.
 
 ## RAM
 
@@ -66,17 +67,17 @@ The scratch uses a compact encoding: each track's steps only up to its length, a
 | Item | Bytes |
 | --- | --- |
 | Drawing strip, 240 x 48 RGB565 (`APP_CANVAS_PX`; the template's 240 x 144 strip is 69,120 B) | 23,040 |
-| Open project: 16 patterns and the project object | 51,968 |
+| Open project: 16 patterns and the project object (Phase 2: `fzb_project_t`) | 50,536 |
 | Clipboard and undo: 2 patterns | 6,272 |
 | Reverb: eight lines and two diffusers (15,638 int16 samples), 100 ms mono pre-delay (Phase 1) | 40,102 |
 | Delay: stereo int16, 1.0 s per side (Phase 1) | 176,480 |
-| Total | 297,862 (290.9 KiB) |
+| Total | 296,430 (289.5 KiB) |
 
 That leaves about 38 to 46 KB of the 336 KB pool for fm1-base's other pool buffers and a reserve. Maximum delay time follows the measured budget: each 0.1 s of stereo delay costs 17,647 B. If the measured pool is tighter, the delay shortens first.
 
 ### `.data` and `.bss` plan (est.)
 
-Platform 27 KB; the engine's state 11,512 B (Phase 1: eight voices, the effects, a 64-hit queue); the sine table 4,100 B (Phase 1); sequencer 2 KB; UI 4 KB; MIDI and misc 1 KB. About 50 KB of the 96 KB.
+Platform 27 KB; the engine's state 11,512 B (Phase 1: eight voices, the effects, a 64-hit queue); the sine table 4,100 B (Phase 1); the sequencer 1,880 B and the data layer's object buffer 3,840 B and state about 200 B (Phase 2); UI 4 KB; MIDI and misc 1 KB. About 54 KB of the 96 KB.
 
 ## CPU (for Phase 6; recorded now because it bounds the design)
 

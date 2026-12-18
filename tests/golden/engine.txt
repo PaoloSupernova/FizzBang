@@ -38,3 +38,7 @@ groove b28638049c536a65
 comp 958bce1d2354f416
 crush 5f783e93d121fb52
 stress c4a7cf539c36971d
+seq_basic d7d435808d5fdc8e
+seq_features e85475e142e518fd
+seq_chain 0cf5499bdefc8bdd
+seq_stress 80bec2a2c3e8eb11

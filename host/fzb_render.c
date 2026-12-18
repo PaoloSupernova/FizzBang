@@ -17,6 +17,7 @@
 #include <time.h>
 #include "fzb_engine.h"
 #include "scenes.h"
+#include "fzb_seq.h"
 
 #define BLOCK 256u
 #define FM1_RATE (24000000.0f / 544.0f)
@@ -62,6 +63,8 @@ static double now_us(void)
     return (double)ts.tv_sec * 1e6 + (double)ts.tv_nsec * 1e-3;
 }
 
+static fzb_seq_t seq;
+
 static int run(const scene_entry_t *se, float fs, const char *wavdir, result_t *r)
 {
     static scene_t s;
@@ -85,6 +88,11 @@ static int run(const scene_entry_t *se, float fs, const char *wavdir, result_t *
     for (i = 0; i < FZB_TRACKS; i++)
         fzb_sound_changed(&eng, (int)i);
     fzb_master_changed(&eng);
+    if (s.project) {                            /* a sequencer scene */
+        fzb_project_to_engine(s.project, &eng);
+        fzb_seq_init(&seq, fs);
+        fzb_seq_play(&seq, s.project, s.from_song);
+    }
     for (i = 1; i < s.nhits; i++) {             /* by time, arrival order kept */
         scene_hit_t x = s.hits[i];
         for (j = i; j > 0 && s.hits[j - 1].at_s > x.at_s; j--)
@@ -117,6 +125,11 @@ static int run(const scene_entry_t *se, float fs, const char *wavdir, result_t *
             hi++;
         }
         t0 = now_us();
+        if (s.project) {
+            uint32_t bar = (uint32_t)((double)pos / (double)fs / 2.0);   /* a bar at 120 BPM */
+            seq.fill = (uint8_t)(bar >= s.fill_from && bar < s.fill_to);
+            fzb_seq_render(&seq, s.project, &eng, BLOCK);
+        }
         fzb_render(&eng, buf, BLOCK);
         dt = now_us() - t0;
         sum += dt;

@@ -11,9 +11,23 @@
 #define APP_TOUCH                        /* velocity from the keys (fm1-base lib/touch.h) */
 #define APP_CANVAS_PX (240u * 48u)       /* the screen drawn in strips 48 rows high: 23 KB of pool, not 69 KB */
 
-/* the store: only the panel calibration so far (the platform's own); FizzBang's objects come in Phase 2 */
-enum { OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xDC000u}
+/* the store (docs/RAM_FLASH_BUDGET.md, docs/FORMAT.md): the panel calibration (the platform's own), FizzBang's settings,
+ * and three project slots, each a project object and its 16 pattern objects. The slots share fm1-base's pool: 69
+ * sectors from 0x97000, one copy of one object a sector, so a save keeps each object's previous copy. The numbers are
+ * written in each object's record: keep them from one release to the next */
+#define FZB_SLOTS 3u
+#define FZB_SLOT_OBJS 17u                /* the project object, then patterns 1 to 16 */
+enum { OBJ_PANEL, OBJ_SETTINGS, OBJ_PROJ0, OBJ_NOBJ = OBJ_PROJ0 + FZB_SLOTS * FZB_SLOT_OBJS };
+#define APP_STORE_MAP {0xDC000u, 0xFC000u}   /* (the pooled objects' entries are not used) */
+#define APP_STORE_POOL
+#define APP_STORE_POOL_BASE 0x97000u
+#define APP_STORE_POOL_N 69u
+#define APP_STORE_POOL_OLD 69u           /* no layout before the pool to move from */
+#define APP_STORE_POOL_OBJ0 OBJ_PROJ0
+#define APP_STORE_POOL_OBJN (FZB_SLOTS * FZB_SLOT_OBJS)
+/* flash erases (the store's and the autosave's) in windows of about 1 ms with the sound running between them, not one
+ * silent window of 8 to 17 ms: a save while the sequencer plays keeps time */
+#define FM1B_ERASE_SLICED 1
 
 /* the contract: the platform calls these */
 void app_init(void);
@@ -24,6 +38,10 @@ void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
-/* the host simulator's checks (host/plat_host.c "expect") */
+/* the host simulator's checks (host/plat_host.c "expect"), commands and reboot */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
+#define APP_HOST_CMD
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d);
+#define APP_HOST_REBOOT
+void app_host_reboot(void);

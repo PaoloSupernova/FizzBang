@@ -53,3 +53,5 @@ The FM-1 wiki tags facts [HW], [SDK], [RE], [CODE] or [?]. Treat [RE] and [?] as
 - `-ffp-contract=off` on device, host and WebAssembly. One maths library on all targets.
 - Sample rate and block size are parameters. The FM-1 runs at 24,000,000 / 544 = 44,117.647 Hz, not 44,100.
 - Seeded, deterministic random numbers.
+- Project format (`docs/FORMAT.md`): a change of meaning bumps `FZB_FORMAT_VERSION` and adds a migration step; additions go on the end and keep the version. Never rewrite `tests/golden/reference_v1.fzb`.
+- Store object numbers in `app/app.h` stay the same from one release to the next.

@@ -6,6 +6,7 @@
 #ifndef FZB_SCENES_H
 #define FZB_SCENES_H
 #include "fzb_engine.h"
+#include "fzb_project.h"
 
 #define SCENE_MAX_HITS 1024u
 
@@ -23,6 +24,9 @@ typedef struct {
     float tempo;
     uint32_t nhits;
     scene_hit_t hits[SCENE_MAX_HITS];
+    fzb_project_t *project;        /* set: the sequencer plays this project (its kit, master and tempo) instead */
+    uint8_t from_song;
+    uint8_t fill_from, fill_to;    /* the fill held from this bar to that one (0, 0: never) */
 } scene_t;
 
 typedef void (*scene_fn)(fzb_engine_t *e, scene_t *s);

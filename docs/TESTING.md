@@ -2,28 +2,47 @@
 
 ## On the host (any Linux, WSL2 included)
 
-    make test        unit tests (tests/engine_test.c), followed by the golden hashes
+    make test        the unit tests, the loader fuzzer (20,000 inputs), then the golden hashes
     make sanitize    the same under AddressSanitizer and UndefinedBehaviorSanitizer
+    make sim         the app in fm1-base's host simulator, with its test scripts
+    make libfuzz     the loaders under libFuzzer for FUZZ_SECS seconds (default 300; clang and its runtimes)
     make wav         each test scene as a 24-bit WAV in build/wav
     make golden      rewrite tests/golden/engine.txt, only after a deliberate change to the sound
 
-`host/fzb_render` plays the test scenes (`host/scenes.c`) in 256-frame blocks at the FM-1's rate, 44,117.647 Hz, and hashes each render (FNV-1a 64 over the Q23 output). `--list`, `--scene NAME`, `--wav DIR`, `--rate HZ` and `--time` do what they say.
+| Test | What it checks |
+| --- | --- |
+| `tests/engine_test.c` | the engine: memory, silence, repeatable renders, pitch at three rates, timing, envelopes, chokes, retriggers, idle operators, locks and macros, delay time, the compressor's meter, random settings, the tables, the hit queue |
+| `tests/seq_test.c` | the sequencer (`docs/SEQUENCER.md`): timing, swing, micro-timing, ratchets, probability, conditions, polymeters, chains, the song, mutes, locks, clock out and in, recording |
+| `tests/format_test.c` | the format (`docs/FORMAT.md`): .fzb and store object round trips of random projects, save stamps, sizes, streaming, the version 1 reference file, damaged and truncated files, a later version's extra fields and sections |
+| `tests/fuzz_format.c` | the loaders against mutated files and objects (bits, bytes, insertions, deletions, cuts, copied chunks, length fields), half with their CRC made right so the section parser sees them: none may crash or read out of bounds, and each must leave a valid project |
+| `tests/scratch_test.c` | the autosave scratch on a model NOR flash that loses power at each erase and program |
+| `tests/store_test.c` | FizzBang's store layout (`app/app.h`) on fm1-base's own store code, on the same model flash: every write inside the store's places, the largest objects fit, 200 slot saves each with room to keep the previous copies, power cuts at each step |
+| `app/tests/smoke.txt` | in the simulator: keys, MIDI in, sound, the screen reader |
+| `app/tests/data.txt` | in the simulator: the sequencer playing, an autosave and its return after a restart, SAVE, a save cut short by a power cut and finished at the next start, the slots |
+
+`host/fzb_render` plays the test scenes (`host/scenes.c`) in 256-frame blocks at the FM-1's rate, 44,117.647 Hz, and hashes each render (FNV-1a 64 over the Q23 output). `--list`, `--scene NAME`, `--wav DIR`, `--rate HZ` and `--time` do what they say. The scenes named `seq_*` play a project through the sequencer and the engine together.
+
+`tests/golden/reference_v1.fzb` is a version 1 .fzb file (`format_test --write-reference` wrote it once). Never rewrite it: each later format version must load it into the same project.
 
 ## The golden rule
 
 A change that alters any hash changes the sound. If the change was meant to do that, `make golden` records the new hashes in the same commit, and the commit message says why. If it was not, the change is wrong. A refactor leaves each hash as it was.
 
-The hashes hold across compilers and optimisation levels: gcc at -O0, -O2, -Os and -O3, and clang at -O0 and -O2, all give the same 38 hashes (checked in Phase 1). That rests on the engine's rules: single-precision floats only, fm1-base's `fastmath.h` as the only maths, and `-ffp-contract=off` so no compiler fuses a multiply and an add.
+The hashes hold across compilers and optimisation levels: gcc at -O0, -O2, -Os and -O3, and clang at -O0 and -O2, give the same hashes (checked in Phase 1 for the engine's 38 scenes and in Phase 2 for the four sequencer scenes at gcc -O0 and -O3 and clang -O2). That rests on the engine's rules: single-precision floats only, fm1-base's `fastmath.h` as the only maths, `-ffp-contract=off` so no compiler fuses a multiply and an add, and the sequencer's integer timing.
 
 Still to check: the WebAssembly build (Emscripten) against the same file, and the FM-1 itself by recording its USB audio (brief sections 14.1 and 20).
 
 ## Through fm1-base
 
     ./build.sh --host                                         the host simulator with the app
-    app/build/host/fizzbang_host app/tests/smoke.txt /tmp/fzb  keys, MIDI, sound and the screen reader
+    app/build/host/fizzbang_host app/tests/data.txt /tmp/fzb   a test script (make sim runs both)
     ./build.sh                                                the device package (JieLi toolchain)
     ./build.sh --web                                          the browser emulator (Emscripten)
+
+The simulator's `reboot` keeps its flash and runs the start again, so a script can save, restart and check what came back. `app/app.c` adds three commands for the scripts: `fzb_groove N` (a test pattern, as an edit), `fzb_open S` (open slot S) and `fzb_cut N` (the power fails after the next save's Nth store object), and checks for `expect` such as `dirty`, `stamp`, `saves`, `autosaves`, `restored`, `finished`, `steps_on` and `lock_tune`.
 
 ## Sanitisers and fm1-base
 
 The sanitiser build leaves out one check, `shift-base`: fm1-base's `fastmath.h` (`fm_exp2_nf`) shifts a negative int to the left. C99 leaves that undefined; each compiler FizzBang uses produces the intended result. The file belongs to fm1-base, which FizzBang does not edit, so the fix goes upstream (shift the unsigned view of the float instead).
+
+`tests/store_test.c` builds fm1-base's `device/storage.c` as it is, with its warnings off: they are fm1-base's, not FizzBang's.

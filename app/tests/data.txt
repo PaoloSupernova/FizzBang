@@ -1,0 +1,103 @@
+# The sequencer and the data on the FM-1 (app/data.c) in the host simulator: ./build.sh --host, then
+#   app/build/host/fizzbang_host app/tests/data.txt app/build/host
+# A first start, the sequencer, an autosave and its return after a restart, a save, a save cut short by a power cut
+# and finished at the next start, and the slots.
+wait 600
+expect slot 0
+expect stamp 0
+expect dirty 0
+expect steps_on 0
+# a pattern, played
+fzb_groove 1
+expect dirty 1
+expect steps_on 14
+tap PLAY
+wait 2100
+expect playing 1
+expect hits >6
+shot playing.png
+tap PLAY
+expect playing 0
+# 5 s with no edit and the sequencer stopped: the autosave
+wait 5600
+expect autosaves 1
+expect busy 0
+expect slot 0
+expect stamp 0
+reboot
+wait 600
+expect restored 1
+expect dirty 1
+expect steps_on 14
+expect lock_tune 41
+listen
+wait 100
+said UNSAVED
+# SAVE: the slot gets it, the stamp goes up, nothing is unsaved
+tap SAVE
+wait 1500
+expect saves 1
+expect busy 0
+expect dirty 0
+expect stamp 1
+expect save_fails 0
+reboot
+wait 600
+expect restored 0
+expect finished 0
+expect dirty 0
+expect stamp 1
+expect steps_on 14
+expect lock_tune 41
+# SAVE with nothing changed writes nothing
+tap SAVE
+wait 1500
+expect saves 0
+expect stamp 1
+# a save cut short: the power fails after its first store object (pattern 1), before the project object
+fzb_groove 2
+fzb_cut 1
+tap SAVE
+wait 1500
+expect stamp 1
+reboot
+wait 600
+expect finished 1
+expect stamp 2
+expect dirty 0
+expect steps_on 22
+expect lock_tune 42
+reboot
+wait 600
+expect finished 0
+expect restored 0
+expect stamp 2
+expect steps_on 22
+# the other slots: empty, and the open one remembered at the start
+fzb_open 1
+expect slot 1
+expect stamp 0
+expect steps_on 0
+reboot
+wait 600
+expect slot 1
+expect steps_on 0
+fzb_open 0
+expect slot 0
+expect stamp 2
+expect steps_on 22
+expect save_fails 0
+# unsaved work in a slot comes back when that slot opens again (the scratch keeps one slot's)
+fzb_open 1
+fzb_groove 3
+wait 6500
+expect autosaves 1
+fzb_open 0
+expect dirty 0
+expect steps_on 22
+fzb_open 1
+expect restored 1
+expect dirty 1
+expect steps_on 14
+expect lock_tune 43
+expect save_fails 0

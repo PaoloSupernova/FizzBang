@@ -421,6 +421,121 @@ static void stress(fzb_engine_t *e, scene_t *s)
             hit(s, i * 0.03125, t, (i & 3) ? 0.7f : 1.0f);
 }
 
+/* --------------------------------------------------------------------------------------- sequencer scenes --- */
+/* test patterns for the golden renders, not demo content (that is Phase 5) */
+static fzb_project_t proj;
+
+static fzb_step_t st_on(uint32_t vel) { return fzb_step_set_vel(fzb_step_set_on(FZB_STEP_DEFAULT, 1), vel); }
+
+static void seq_kit(fzb_engine_t *e, scene_t *s)
+{
+    uint32_t t;
+    fzb_project_init(&proj);
+    groove_kit(e);                              /* the fixture sounds, from the engine into the project */
+    for (t = 0; t < FZB_TRACKS; t++)
+        proj.kit[t] = e->sound[t];
+    proj.master = e->master;
+    s->project = &proj;
+}
+
+static void seq_basic(fzb_engine_t *e, scene_t *s)
+{
+    fzb_pattern_t *p = &proj.pattern[0];
+    uint32_t i;
+    seq_kit(e, s);
+    proj.swing = 60;
+    p->length = 32;
+    for (i = 0; i < 32u; i++) {
+        if (i % 4u == 0u)
+            p->step[0][i] = st_on(110);
+        if (i % 8u == 4u)
+            p->step[1][i] = fzb_step_set_accent(st_on(100), i == 28u);
+        if (i % 2u == 0u && i % 4u != 2u)
+            p->step[2][i] = st_on(i % 4u ? 70u : 95u);
+        if (i % 4u == 2u)
+            p->step[3][i] = st_on(90);
+    }
+    s->secs = 8.2f;                             /* two passes of 32 steps at 120 BPM */
+}
+
+static void seq_features(fzb_engine_t *e, scene_t *s)
+{
+    fzb_pattern_t *p = &proj.pattern[0];
+    uint32_t i;
+    seq_kit(e, s);
+    for (i = 0; i < 16u; i += 4u)
+        p->step[0][i] = st_on(110);
+    p->step[1][4] = fzb_step_set_micro(st_on(100), -6);                     /* micro-timing */
+    p->step[1][12] = fzb_step_set_micro(st_on(100), 9);
+    p->step[1][14] = fzb_step_set_ratchets(st_on(80), 4, 2);                /* ratchets */
+    p->step[1][15] = fzb_step_set_ratchets(st_on(70), 3, 1);
+    for (i = 0; i < 16u; i++)
+        p->step[2][i] = fzb_step_set_prob(st_on(80), 60);                   /* probability */
+    p->step[3][2] = fzb_step_set_cond(st_on(90), FZB_COND_FIRST);           /* step conditions */
+    p->step[3][6] = fzb_step_set_cond(st_on(90), fzb_cond_of_ab(2, 3));
+    p->step[3][10] = fzb_step_set_cond(st_on(90), FZB_COND_FILL);
+    p->step[3][14] = fzb_step_set_cond(st_on(90), FZB_COND_NOT_FILL);
+    p->track_len[5] = 5;                                                    /* a polymeter */
+    p->step[5][0] = st_on(100);
+    p->step[5][3] = st_on(80);
+    (void)fzb_pattern_set_lock(p, 5, 3, FZB_P_TUNE, 50);                    /* step locks */
+    (void)fzb_pattern_set_lock(p, 5, 3, FZB_P_AMP_DECAY, 70);
+    for (i = 0; i < 16u; i += 2u) {
+        p->step[6][i] = st_on(70);
+        (void)fzb_pattern_set_lock(p, 6, i, FZB_P_CUTOFF, 40u + i * 5u);
+    }
+    p->track_swing[6] = 70;
+    proj.seed = 4242;
+    s->secs = 12.2f;
+    s->fill_from = 3;                           /* the fill held through the fourth bar */
+    s->fill_to = 4;
+}
+
+static void seq_chain(fzb_engine_t *e, scene_t *s)
+{
+    uint32_t i;
+    seq_kit(e, s);
+    proj.pattern[0].length = 16;
+    proj.pattern[1].length = 12;
+    proj.pattern[2].length = 8;
+    for (i = 0; i < 16u; i += 4u)
+        proj.pattern[0].step[0][i] = st_on(110);
+    proj.pattern[1].step[0][0] = fzb_step_set_micro(st_on(110), -9);
+    proj.pattern[1].step[4][6] = st_on(120);
+    proj.pattern[2].step[1][4] = st_on(100);
+    proj.pattern[2].step[6][0] = st_on(90);
+    proj.song_len = 3;                          /* played as a song: 0, 1 twice, 2, and stop */
+    proj.song_loop = 0;
+    proj.song[0].pattern = 0;
+    proj.song[0].repeats = 1;
+    proj.song[1].pattern = 1;
+    proj.song[1].repeats = 2;
+    proj.song[2].pattern = 2;
+    proj.song[2].repeats = 1;
+    s->from_song = 1;
+    s->secs = 7.0f;
+}
+
+/* the worst case the brief names, through the sequencer: all eight tracks on each step, each step a 4-ratchet at
+ * 1/4 of a step, the pattern's 256 step locks, every master effect on */
+static void seq_stress(fzb_engine_t *e, scene_t *s)
+{
+    fzb_pattern_t *p = &proj.pattern[0];
+    uint32_t t, i, k;
+    seq_kit(e, s);
+    stress(e, s);                               /* its kit and master, into the project below */
+    s->nhits = 0;
+    for (t = 0; t < FZB_TRACKS; t++) {
+        proj.kit[t] = e->sound[t];
+        for (i = 0; i < 16u; i++)
+            p->step[t][i] = fzb_step_set_ratchets(st_on(i & 3u ? 90u : 120u), 4, 2);
+    }
+    proj.master = e->master;
+    for (k = 0; k < FZB_PATTERN_LOCKS; k++)    /* two locks on each track's 16 steps */
+        (void)fzb_pattern_set_lock(p, k % 8u, (k / 8u) % 16u, k < 128u ? FZB_P_TUNE : FZB_P_CUTOFF, 40u + (k * 7u) % 60u);
+    s->secs = 8.0f;
+}
+
 const scene_entry_t scenes[] = {
     {"algo0", algo0}, {"algo1", algo1}, {"algo2", algo2}, {"algo3", algo3},
     {"algo4", algo4}, {"algo5", algo5}, {"algo6", algo6}, {"algo7", algo7},
@@ -434,5 +549,6 @@ const scene_entry_t scenes[] = {
     {"choke", choke}, {"ratchet", ratchet}, {"locks", locks}, {"macros", macros}, {"velocity", velocity},
     {"delay_sync", delay_sync}, {"delay_pingpong", delay_pingpong}, {"delay_free", delay_free},
     {"reverb", reverb}, {"groove", groove}, {"comp", comp}, {"crush", crush}, {"stress", stress},
+    {"seq_basic", seq_basic}, {"seq_features", seq_features}, {"seq_chain", seq_chain}, {"seq_stress", seq_stress},
 };
 const uint32_t scene_count = (uint32_t)(sizeof scenes / sizeof scenes[0]);
