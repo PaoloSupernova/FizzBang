@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# FizzBang's build settings for fm1-base (base/tools/build.py; docs/PLATFORM.md)
+name = "FizzBang"                 # package files: fizzbang.fwsc
+id_prefix = "FM-1_47"             # provisional: uniqueness to check before release (docs/PHASE0_REPORT.md D13)
+usb_manufacturer = "FizzBang"
+usb_product = "FizzBang FM-1"
+o2 = ["engine/*.c"]               # the engine, compiled apart at -O2
+words = "words.tsv"
+usb_audio_out = false             # a computer records FizzBang (USB audio input, on by default); it does not play through it
+licence = "GPL-3.0-only"
+repo = "https://github.com/PaoloSupernova/fizzbang"
+author = "Paul Holliday"
+tagline = "an FM drum machine"
+description = "An eight-track FM drum machine: four-operator voices with noise, filter and drive on each track, step locks and step conditions, delay, reverb, compressor and bitcrush. Pure synthesis, free and open source."
+tags = ["drum-machine", "sequencer", "fm"]

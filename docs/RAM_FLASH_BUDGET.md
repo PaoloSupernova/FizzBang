@@ -1,6 +1,6 @@
 # RAM and flash budget
 
-Status: provisional. The device figures below come from fm1-base's own measurement of its template (fm1-base README, October 2026), not from a FizzBang build at the pinned commit. Phase 0 could not run a device build in its workspace (gap G1 in `docs/PHASE0_REPORT.md`). One WSL2 build by Paul replaces them with measured numbers; the commands are in `docs/PLATFORM.md`. FizzBang's own lines are estimates from planned data structures, marked "est.".
+Status: provisional. The device figures below come from fm1-base's own measurement of its template (fm1-base README, October 2026), not from a FizzBang build at the pinned commit: no device build has run yet (gap G1 in `docs/PHASE0_REPORT.md`). Since Phase 1, `./build.sh` builds FizzBang itself, so one WSL2 build by Paul gives FizzBang's own numbers in `app/build/sizes.json` (commands in `docs/PLATFORM.md`). Lines marked "est." are estimates from planned data structures; lines marked "Phase 1" are the engine's actual sizes, counted on the host.
 
 ## Flash (1 MiB SPI NOR, 4 KiB sectors, default app end 0x93000)
 
@@ -55,7 +55,7 @@ The scratch uses a compact encoding: each track's steps only up to its length, a
 
 | Region | Budget | Template without radio | FizzBang (est.) |
 | --- | --- | --- | --- |
-| `.data` + `.bss` | 96 KB | 27 KB | about 42 KB |
+| `.data` + `.bss` | 96 KB | 27 KB | about 50 KB |
 | pool (`PLAT_POOL`) | 336 KB | 68 KB | about 292 KiB (plan below) |
 | RAM code (`PLAT_RAM_CODE`, `.app_ram`) | 32 KiB | not stated | hot audio path, size to measure |
 
@@ -68,15 +68,15 @@ The scratch uses a compact encoding: each track's steps only up to its length, a
 | Drawing strip, 240 x 48 RGB565 (`APP_CANVAS_PX`; the template's 240 x 144 strip is 69,120 B) | 23,040 |
 | Open project: 16 patterns and the project object | 51,968 |
 | Clipboard and undo: 2 patterns | 6,272 |
-| Reverb: feedback delay network, 16,384 int16 samples, plus 100 ms mono pre-delay | 41,592 |
-| Delay: stereo int16, 1.0 s per side | 176,472 |
-| Total | 299,344 (292.3 KiB) |
+| Reverb: eight lines and two diffusers (15,638 int16 samples), 100 ms mono pre-delay (Phase 1) | 40,102 |
+| Delay: stereo int16, 1.0 s per side (Phase 1) | 176,480 |
+| Total | 297,862 (290.9 KiB) |
 
-That leaves 36 to 44 KB of the 336 KB pool for fm1-base's other pool buffers and a reserve. Maximum delay time follows the measured budget: each 0.1 s of stereo delay costs 17,647 B. If the measured pool is tighter, the delay shortens first.
+That leaves about 38 to 46 KB of the 336 KB pool for fm1-base's other pool buffers and a reserve. Maximum delay time follows the measured budget: each 0.1 s of stereo delay costs 17,647 B. If the measured pool is tighter, the delay shortens first.
 
 ### `.data` and `.bss` plan (est.)
 
-Platform 27 KB; 8 voices of engine state about 4 KB; sine table, 1,025 floats, 4.1 KB; sequencer 2 KB; UI 4 KB; MIDI and misc 1 KB.
+Platform 27 KB; the engine's state 11,512 B (Phase 1: eight voices, the effects, a 64-hit queue); the sine table 4,100 B (Phase 1); sequencer 2 KB; UI 4 KB; MIDI and misc 1 KB. About 50 KB of the 96 KB.
 
 ## CPU (for Phase 6; recorded now because it bounds the design)
 
@@ -88,4 +88,4 @@ Measured references from the wiki's Performance page, all one unit at 360 MHz [H
 - One firmware's final mix (echoes, reverb, master): 1.0 to 1.1 ms from SRAM (about 18 %).
 - Moving a hot path from flash to SRAM cut peaks by 6 to 35 %.
 
-No one has published the cost of an FM operator on the FM-1 [?]. Scaling the VA voice to eight tracks gives 2.88 ms, and adding a similar master chain gives about 3.93 ms: 68 % with all eight voices sounding. That sits 2 points under the target. Phase 1 therefore designs for a voice cost under 300 us: control-rate envelopes and coefficients once each 32 frames, a 1,024-point sine table with linear interpolation, voices that cost almost nothing once silent, and the audio path in `PLAT_RAM_CODE`. The second core stays a fallback, through fm1-base's `plat_cpu2_*` path, only if device measurements demand it.
+No one has published the cost of an FM operator on the FM-1 [?]. Phase 1 adds a modelled figure: llvm-mca on a Cortex-M7 model (a stand-in in-order core with a single-precision FPU, not the FM-1's pi32v2) puts each operator's loop at 56 to 70 cycles a frame and a whole voice with noise at about 375, which would be about 270 us a block at 360 MHz. Treat it as a pointer only. Scaling the VA voice to eight tracks gives 2.88 ms, and adding a similar master chain gives about 3.93 ms: 68 % with all eight voices sounding. That sits 2 points under the target. Phase 1 therefore designs for a voice cost under 300 us: control-rate envelopes and coefficients once each 32 frames, a 1,024-point sine table with linear interpolation, voices that cost almost nothing once silent, and the audio path in `PLAT_RAM_CODE`. The second core stays a fallback, through fm1-base's `plat_cpu2_*` path, only if device measurements demand it.

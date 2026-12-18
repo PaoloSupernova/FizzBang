@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "fizzbang",
+  "name": "FizzBang",
+  "author": "Paul Holliday",
+  "license": "GPL-3.0-only",
+  "tagline": "an FM drum machine",
+  "description": "An eight-track FM drum machine: four-operator voices with noise, filter and drive on each track, step locks and step conditions, delay, reverb, compressor and bitcrush. Pure synthesis, free and open source.",
+  "tags": ["drum-machine", "sequencer", "fm"],
+  "source": "https://github.com/PaoloSupernova/fizzbang",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "velocity", "pressure", "screen-reader"]
+  }
+}

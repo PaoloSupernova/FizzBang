@@ -57,53 +57,37 @@ Optional hooks FizzBang plans to use: `APP_TOUCH` (key velocity), `APP_TICK_FAST
 - Load: `plat_cpu_pct`, `plat_xruns`, and `plat_ticks24` (TIMER4, 24 ticks a microsecond) for timing a block [CODE].
 - CPU clock: fm1-base sets the stock 360 MHz at boot, whichever bootloader ran (`plat_cpu_khz`) [CODE].
 
-## Proposed fm1.toml (for approval; nothing built from it yet)
+## fm1.toml (`app/fm1.toml`)
 
-    name = "FizzBang"                 # package files: fizzbang.fwsc
-    id_prefix = "FM-1_47"             # provisional: uniqueness to check before release
-    usb_manufacturer = "FizzBang"
-    usb_product = "FizzBang FM-1"
-    words = "words.tsv"
-    companion = true                  # projects as files for the web project manager
-    backup = true                     # all-or-nothing backup and restore
-    backlight = true                  # screen brightness setting
-    usb_audio_out = false             # the computer does not play through the FM-1
-    # USB audio input (the FM-1 recorded by a computer) stays at fm1-base's default: on
-    # no ble, ble_central, wifi or link lines: all off
-    licence = "GPL-3.0-only"
-    repo = "https://github.com/PaoloSupernova/fizzbang"
-    author = "Paul Holliday"
-    tags = ["drum-machine", "sequencer", "fm"]
+Phase 1 has the name, package identity (`FM-1_47`, provisional), USB names, the engine as `o2` units, the words file, USB audio output off (USB audio input, the FM-1 recorded by a computer, stays at fm1-base's default: on), and the firmware.json fields. No `ble`, `wifi` or `link` lines: all off. Later phases add `companion = true` (projects as files for the web page), `backup = true` and `backlight = true`. `app.h` defines `APP_TOUCH` for velocity and `APP_CANVAS_PX` for 48-row drawing strips. The browser emulator is a build flag (`./build.sh --web`), not an fm1.toml line.
 
-`app.h` will define `APP_TOUCH` for velocity, as fm1-base documents. The browser emulator is a build flag (`tools/build.py app --web`), not an fm1.toml line.
+## Repository layout (approved in Phase 0, settled in Phase 1)
 
-## Repository layout: a proposed change to the brief
-
-fm1-base's template, its release workflow and the Firmware Hub's shared builder (`zvenson/fm1-build`) expect this shape: the app directory `app/` holding `fm1.toml`, `app.h` and the app's sources; fm1-base in `base/`; `./build.sh` at the root running `base/tools/build.py app`; `tests/run_tests.sh`. The brief puts `fm1.toml` and `app.h` at the root. Proposal, for Paul to approve:
+fm1-base's template, its release workflow and the Firmware Hub's shared builder (`zvenson/fm1-build`) expect the app directory `app/` holding `fm1.toml`, `app.h` and the app's sources, fm1-base in `base/`, and `./build.sh` at the root. fm1-base compiles only units inside the app directory (its `o2` list resolves against `app/`), so the engine lives in `app/engine/`, still pure C99 with no platform calls.
 
     fizzbang/
       base/          fm1-base submodule (pinned)
-      app/           fm1.toml, app.h, app.c, words.tsv; UI, input mapping, pages, storage glue
-      engine/        pure C99 engine, listed from app/fm1.toml (relative paths to confirm in Phase 1)
-      host/  web/  kits/  tests/  docs/  .github/workflows/
+      app/           fm1.toml, app.h, app.c, words.tsv, tests/ (simulator scripts)
+        engine/      the sound engine (docs/ENGINE.md)
+      host/          offline renderer and test scenes
+      tests/         unit tests and golden hashes
+      docs/  web/  kits/  .github/workflows/  (web, kits and CI arrive in later phases)
       build.sh       base/tools/build.py app "$@"
-      CLAUDE.md  LICENSE  THIRD_PARTY.md  README.md
+      Makefile       host builds and tests (docs/TESTING.md)
+      CLAUDE.md  LICENSE  THIRD_PARTY.md  README.md  firmware.json (written by the build)
 
 ## Building in WSL2 (Paul)
 
 From the FizzBang folder in the Linux home directory. None of these commands touch an FM-1.
 
     git submodule update --init --recursive
-    cd base
-    tools/setup_toolchain.sh --only jieli,ac79-sdk,python   # pinned, hash-checked, into base/.toolchain and base/.venv
-    .venv/bin/python tools/build.py template --no-ble        # device package of the template
-    cat template/build/sizes.json                            # flash, ram, pool, ramtext, app_slot in bytes
-    .venv/bin/python tools/build.py template --host          # host simulator
-    template/build/host/template_host template/tests/basic.txt /tmp/tpl
+    (cd base && tools/setup_toolchain.sh --only jieli,ac79-sdk,python)   # pinned, hash-checked, into base/.toolchain
+    ./build.sh                                                           # FizzBang's device package
+    cat app/build/sizes.json                                             # flash, ram, pool, ramtext, app_slot in bytes
+    ./build.sh --host && app/build/host/fizzbang_host app/tests/smoke.txt /tmp/fzb
+    make test                                                            # the engine's tests (docs/TESTING.md)
 
 For the browser emulator, install Emscripten 6.0.10 from emsdk (the version fm1-base's release workflow pins) and run:
 
-    .venv/bin/python tools/build.py template --web
-    python3 -m http.server -d template/build/emu 8000      # open http://localhost:8000 in Chrome on Windows
-
-The build files land inside `base/template/build/`, which git ignores in the submodule.
+    ./build.sh --web
+    python3 -m http.server -d app/build/emu 8000      # open http://localhost:8000 in Chrome on Windows

@@ -1,0 +1,32 @@
+# The Phase 1 shell in the host simulator: ./build.sh --host, then
+#   app/build/host/fizzbang_host app/tests/smoke.txt app/build/host
+wait 600
+shot boot.png
+key 1 down
+wait 30
+expect active0 1
+expect hits 1
+shot track1.png
+key 1 up
+key 17 down
+wait 30
+expect active7 1
+key 17 up
+midi 99 26 64
+wait 30
+expect active1 1
+wav hits.wav
+key 3 down
+wait 20
+key 3 up
+key 5 down
+wait 20
+key 5 up
+wait 400
+wavstop
+expect peak_db_min -40
+wait 1500
+expect active0 0
+listen
+wait 100
+said FIZZBANG. ENGINE TEST

@@ -48,7 +48,8 @@ The FM-1 wiki tags facts [HW], [SDK], [RE], [CODE] or [?]. Treat [RE] and [?] as
 
 ## Engineering rules
 
-- Engine: pure C99, no platform calls, no malloc after init, single-precision floats only.
+- Engine (`app/engine/`, reference in `docs/ENGINE.md`): pure C99, no platform calls, no malloc after init, single-precision floats only.
+- A change that alters a golden hash changes the sound: record it with `make golden` in the same commit, saying why (`docs/TESTING.md`).
 - `-ffp-contract=off` on device, host and WebAssembly. One maths library on all targets.
 - Sample rate and block size are parameters. The FM-1 runs at 24,000,000 / 544 = 44,117.647 Hz, not 44,100.
 - Seeded, deterministic random numbers.

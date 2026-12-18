@@ -1,6 +1,6 @@
 # Phase 0 report: recon and plan
 
-Date: 18 December 2026. Branch: `phase-0`. Status: waiting for Paul's approval before Phase 1.
+Date: 18 December 2026. Status: approved by Paul on 18 December 2026, proposals P1 to P10 and recommendations D9 to D14 as written. The name stays FizzBang (D12) unless Paul changes it.
 
 ## What Phase 0 did
 
