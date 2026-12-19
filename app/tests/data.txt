@@ -6,7 +6,9 @@ wait 600
 expect slot 0
 expect stamp 0
 expect dirty 0
-expect steps_on 0
+# a slot never saved opens a demo: slot 1 the first factory kit's, its pattern 1
+expect steps_on 32
+expect name0 78
 # a pattern, played
 fzb_groove 1
 expect dirty 1
@@ -73,15 +75,16 @@ expect finished 0
 expect restored 0
 expect stamp 2
 expect steps_on 22
-# the other slots: empty, and the open one remembered at the start
+# the other slots: never saved, so slot 2 opens the second kit's demo, and the open slot is remembered at the start
 fzb_open 1
 expect slot 1
 expect stamp 0
-expect steps_on 0
+expect steps_on 38
+expect name0 73
 reboot
 wait 600
 expect slot 1
-expect steps_on 0
+expect steps_on 38
 fzb_open 0
 expect slot 0
 expect stamp 2

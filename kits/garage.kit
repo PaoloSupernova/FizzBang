@@ -1,0 +1,186 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# UK garage: a round, short kick, a tight snare and a velvet clap stacked on it, shuffling hats, a splash, a bumping
+# bass, a stick and an organ stab. The demo skips: two-step kicks, the hats swung harder than the rest, the bass and
+# stab moving in locks.
+kit NIGHT SHUFFLE
+style UK garage
+tempo 132
+swing 62
+accent 20
+seed 1320
+
+master
+  delay_sync on  delay_div 1/8D  delay_feedback 36  delay_tone -10  pingpong on  delay_level 82
+  reverb_size 54  reverb_damping 60  predelay 12ms  reverb_level 88
+  comp 40  comp_attack 50  comp_release 56  makeup 35
+
+sound 1 ROUND KICK
+  algo STACK  tune A1  pitch_amount +24  pitch_decay 30ms
+  decay 300ms  vel_sens 80  amp_level 112  level 112
+  op1 ratio 1  level 127  decay 3s
+  op2 ratio 1  level 46  decay 16ms
+  noise 26  colour hp:3kHz  noise_decay 6ms
+  filter lp  cutoff 3kHz
+  drive_type soft  drive 12
+  macro1 tune 20
+  macro2 decay 40
+  macro3 cutoff 30  op2_level 20
+  macro4 pitch_amount 16
+
+sound 2 SNAP SNARE
+  algo 3_TO_1  tune A#3  pitch_amount +8  pitch_decay 16ms
+  decay 110ms  vel_sens 120
+  op1 ratio 1  level 116
+  op2 ratio 2.5  level 40  decay 30ms
+  op3 ratio 1.41  level 30  decay 24ms
+  noise 108  colour hp:2500Hz  noise_decay 120ms
+  filter hp  cutoff 220Hz
+  amp_level 104  level 104
+  reverb 24
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 colour 26
+  macro4 reverb 40
+
+sound 3 VELVET CLAP
+  op1 level 0
+  noise 127  colour hp:900Hz  noise_attack 2ms  noise_decay 180ms
+  filter bp  cutoff 1600Hz  reso 36
+  amp_level 120  level 112  vel_sens 100
+  reverb 40  pan +6
+  macro1 cutoff 30
+  macro2 noise_decay 30
+  macro3 reso 40
+  macro4 reverb 50
+
+sound 4 SHUFFLE HAT
+  algo 2_PAIRS  decay 36ms  vel_sens 110
+  op1 fixed 560Hz  level 110
+  op2 fixed 1990Hz  level 110
+  op3 fixed 840Hz  level 106
+  op4 fixed 2760Hz  level 110
+  noise 80  colour hp:6kHz  noise_decay 32ms
+  filter bp  cutoff 9kHz  reso 24
+  amp_level 120  level 106  pan +16
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 24  op4_level 24
+
+sound 5 SPLASH HAT
+  algo 2_PAIRS  decay 340ms  vel_sens 100
+  op1 fixed 560Hz  level 110
+  op2 fixed 1990Hz  level 110
+  op3 fixed 840Hz  level 106
+  op4 fixed 2760Hz  level 110
+  noise 84  colour hp:6kHz  noise_decay 320ms
+  filter bp  cutoff 8kHz  reso 28
+  amp_level 110  level 98  pan +16
+  choke 1  reverb 20
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 reverb 30
+
+sound 6 BUMP BASS
+  algo 2_PAIRS  tune A1  pitch_amount +4  pitch_decay 20ms
+  attack 3ms  decay 320ms  vel_sens 80
+  op1 ratio 1  level 120
+  op2 ratio 2  level 60  decay 140ms
+  op3 ratio 0.5  level 70
+  op4 ratio 1  level 40  decay 100ms
+  filter lp  cutoff 900Hz  reso 36  filter_env +14  filter_decay 90ms
+  drive_type soft  drive 18
+  amp_level 104  level 104
+  macro1 tune 24
+  macro2 decay 30
+  macro3 cutoff 30  op2_level 20
+  macro4 filter_env 30  drive 30
+
+sound 7 STICK
+  algo ADDITIVE  decay 40ms  vel_sens 110
+  op1 fixed 1900Hz  level 104  decay 24ms
+  op2 fixed 560Hz  level 100  decay 40ms
+  noise 70  colour hp:3kHz  noise_decay 8ms
+  amp_level 116  level 106  pan -20
+  delay 30
+  macro1 op1_freq 16  op2_freq 16
+  macro2 decay 30
+  macro3 noise 30
+  macro4 delay 50
+
+sound 8 ORGAN STAB
+  algo ADDITIVE  tune A3  decay 200ms  hold 30ms  vel_sens 100
+  op1 ratio 1  level 104  decay 1s
+  op2 ratio 1.5  level 96  decay 1s
+  op3 ratio 2  level 80  decay 1s
+  op4 ratio 3  level 60  decay 1s
+  filter lp  cutoff 3kHz  reso 20
+  amp_level 100  level 92  pan -8
+  delay 40  reverb 40
+  macro1 tune 18
+  macro2 decay 40  hold 20
+  macro3 cutoff 30
+  macro4 delay 40
+
+# the skip: kicks on 1 and the and of 3 with a push before the bar, the hats swung hard
+pattern 1
+  1 x.........x.....
+  2 ....x.......x...
+  3 ....X.......X...
+  4 .ox..ox..ox..ox.
+  5 ..............x.
+  6 x.....x...x..x..
+  7 ...o.....o..o...
+  8 ................
+  track 4 swing 70
+  track 7 swing 66
+  step 1 16 vel 60 prob 50
+  lock 6 1 tune A1
+  lock 6 7 tune C2
+  lock 6 11 tune E2
+  lock 6 14 tune D2
+
+# the stab joins on the offbeats, the bass bumps higher, a snare ghost on chance
+pattern 2
+  1 x.........x.....
+  2 ....x.......x..-
+  3 ....X.......X...
+  4 .ox..ox..ox..ox.
+  5 ......x.......x.
+  6 x.....x...x..x..
+  7 ...o.....o..o...
+  8 ..x.....o..x....
+  track 4 swing 70
+  track 7 swing 66
+  step 2 16 prob 50
+  lock 6 1 tune F1
+  lock 6 7 tune A1
+  lock 6 11 tune C2
+  lock 6 14 tune A1
+  lock 8 3 tune A3
+  lock 8 9 tune G3
+  lock 8 12 tune F3
+
+# the switch-up: the kick drops out, the stab and the clap carry the bar, the hats open
+pattern 3
+  1 ................
+  2 ................
+  3 ....X.......X...
+  4 .o...o...o...o..
+  5 ..x...x...x...x.
+  6 x.........x.....
+  7 ...o.....o..o...
+  8 ..x...x...x...x.
+  track 4 swing 70
+  track 7 swing 66
+  lock 6 1 tune F1
+  lock 6 11 tune E1
+  lock 8 3 tune F3
+  lock 8 7 tune A3
+  lock 8 11 tune G3
+  lock 8 15 tune E3
+
+song loop on
+  1x4 2x4 3x2 2x2

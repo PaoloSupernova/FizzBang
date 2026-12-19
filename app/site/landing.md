@@ -9,8 +9,11 @@ synthesis alone, with no samples, and it is free software under the GPL-3.0.
 
 This is version {{VERSION}}. You install it at your own risk, and the installer can put M-VAVE's own firmware back.
 
-- [Try it in the browser](emu/). The emulator runs the same code as the FM-1, with sound: play it with the mouse,
-  a touch screen or the keyboard, save and open projects as `.fzb` files, export WAV files and use your MIDI gear.
+- [Try it in the browser](emu/). The emulator runs the same code as the FM-1, with sound: press PLAY for the first
+  demo, play it with the mouse, a touch screen or the keyboard, save and open projects as `.fzb` files, export WAV
+  files and use your MIDI gear.
+- Eight kits come with it, each with a demo (electro, techno, house, hip hop, industrial, drum and bass, IDM and
+  glitch, UK garage), and a plain Init kit to build from.
 - [Projects](companion/) connects to an FM-1 running FizzBang over USB, in Chrome or Edge: keep its three projects on
   your computer, put them back, and move them between the FM-1 and the emulator.
 - [Backup](backup/) saves all FizzBang keeps to one file, and restores it.

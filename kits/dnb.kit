@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Drum and bass: a tight, punchy kick, a bright snare with a short room, a ghost snare for the in-between notes,
+# crisp hats, a ride, a tuned sub for the bass line, a tambourine and a dub stab. The demo runs at 174 BPM: two-step
+# kicks, ghosts on chance, a ride in eighths and a sub line of step locks.
+kit TIDAL BREAK
+style drum and bass
+tempo 174
+swing 50
+accent 22
+seed 1740
+
+master
+  delay_sync on  delay_div 1/8D  delay_feedback 50  delay_tone -18  pingpong on  delay_level 84
+  reverb_size 50  reverb_damping 72  predelay 6ms  reverb_level 88
+  comp 46  comp_attack 40  comp_release 44  makeup 0
+
+sound 1 TIGHT KICK
+  algo STACK  tune B1  pitch_amount +30  pitch_decay 22ms
+  decay 260ms  vel_sens 80  amp_level 112  level 114
+  op1 ratio 1  level 127  decay 3s
+  op2 ratio 3  level 34  decay 8ms
+  noise 40  colour hp:3kHz  noise_decay 6ms
+  drive_type soft  drive 20
+  macro1 tune 20
+  macro2 decay 40
+  macro3 op2_level 30  drive 30
+  macro4 pitch_amount 16  noise 40
+
+sound 2 RIFLE SNARE
+  algo 3_TO_1  tune B3  pitch_amount +9  pitch_decay 16ms
+  decay 160ms  vel_sens 120
+  op1 ratio 1  level 120
+  op2 ratio 2.76  level 44  decay 40ms
+  op3 ratio 1.41  level 36  decay 30ms
+  noise 116  colour hp:2kHz  noise_decay 190ms
+  filter hp  cutoff 180Hz
+  drive_type soft  drive 12
+  amp_level 108  level 112
+  reverb 30
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 colour 26
+  macro4 reverb 40  drive 30
+
+sound 3 GHOST SNARE
+  algo 3_TO_1  tune C#4  pitch_amount +6  pitch_decay 12ms
+  decay 80ms  vel_sens 120
+  op1 ratio 1  level 104
+  op2 ratio 2.76  level 36  decay 30ms
+  noise 96  colour hp:3kHz  noise_decay 90ms
+  filter hp  cutoff 300Hz
+  amp_level 96  level 96  pan -8
+  reverb 16
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 colour 26
+  macro4 reverb 40
+
+sound 4 STEEL HAT
+  algo 2_PAIRS  decay 30ms  vel_sens 110
+  op1 fixed 620Hz  level 112
+  op2 fixed 2150Hz  level 114
+  op3 fixed 910Hz  level 108
+  op4 fixed 3010Hz  level 114
+  noise 76  colour hp:7kHz  noise_decay 26ms
+  filter bp  cutoff 9500Hz  reso 26
+  amp_level 120  level 106  pan +14
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 24  op4_level 24
+
+sound 5 RIDE
+  algo 2_PAIRS  decay 900ms  vel_sens 100
+  op1 fixed 760Hz  level 120  decay 2s
+  op2 fixed 1930Hz  level 96  decay 700ms
+  op3 fixed 1220Hz  level 104  decay 2s
+  op4 fixed 3650Hz  level 100  decay 500ms
+  noise 46  colour hp:8kHz  noise_decay 700ms
+  filter bp  cutoff 7500Hz  reso 20
+  amp_level 113  level 92  pan +20
+  macro1 op1_freq 14  op3_freq 14
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 30  op4_level 30
+
+sound 6 SUB WAVE
+  algo STACK  tune E1  pitch_amount +3  pitch_decay 20ms
+  attack 2ms  hold 200ms  decay 600ms  vel_sens 60
+  op1 ratio 1  level 127
+  op2 ratio 1  level 30  decay 600ms
+  filter lp  cutoff 500Hz  reso 20
+  drive_type soft  drive 24
+  amp_level 97  level 97
+  macro1 tune 24
+  macro2 decay 30  hold 30
+  macro3 op2_level 30  cutoff 24
+  macro4 drive 40
+
+sound 7 TAMBOURINE
+  algo 2_PAIRS  decay 140ms  vel_sens 110
+  op1 fixed 1800Hz  level 90
+  op2 fixed 5300Hz  level 110
+  op3 fixed 2650Hz  level 86
+  op4 fixed 7100Hz  level 104
+  noise 90  colour hp:5kHz  noise_attack 2ms  noise_decay 150ms
+  filter bp  cutoff 7kHz  reso 30
+  amp_level 108  level 94  pan -26
+  macro1 op1_freq 14  op3_freq 14
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 noise 30
+
+sound 8 DUB STAB
+  algo PAIR+2  tune D4  decay 240ms  vel_sens 100
+  op1 ratio 1  level 115  decay 400ms
+  op2 ratio 1.5  level 92  decay 400ms
+  op3 ratio 2.5  level 80  decay 300ms
+  op4 ratio 2  level 40  decay 120ms
+  filter lp  cutoff 2400Hz  reso 34  filter_env +12  filter_decay 120ms
+  amp_level 113  level 90  pan +8
+  delay 80  reverb 40
+  macro1 tune 18
+  macro2 decay 40
+  macro3 cutoff 30
+  macro4 delay 40
+
+# the roll: kicks on 1 and the and of 3, snares on 2 and 4, ghosts on chance, hats in eighths
+pattern 1
+  1 x.........x.....
+  2 ....X.......X...
+  3 .......-.-....-.
+  4 x.x.x.x.x.x.x.x.
+  5 ................
+  6 x.........x.....
+  7 ..o...o...o...o.
+  8 ................
+  step 3 8 prob 70
+  step 3 10 prob 50
+  step 3 15 prob 60
+  step 4 15 ratchet 2 1/2
+  lock 6 1 tune E1
+  lock 6 11 tune G1
+
+# the ride takes over, the sub moves, the stab answers on alternate bars
+pattern 2
+  1 x.........x..x..
+  2 ....X.......X...
+  3 .-.....-.-....-.
+  4 ................
+  5 x.x.x.x.x.x.x.x.
+  6 x.........x..x..
+  7 ..o...o...o...o.
+  8 ......x.........
+  step 3 2 prob 40
+  step 3 8 prob 70
+  step 3 10 prob 50
+  step 8 7 cond 2:2
+  lock 6 1 tune E1
+  lock 6 11 tune D1
+  lock 6 14 tune A1
+
+# the switch: the kick doubles back, the snare flams and rolls, the sub falls away
+pattern 3
+  1 x.x.......x.....
+  2 ....X.......X.xX
+  3 .-.....-.-......
+  4 x.x.x.x.x.x.....
+  5 ................
+  6 x.x.......x.....
+  7 ..o...o...o...o.
+  8 ..............x.
+  step 2 5 ratchet 2 1/8
+  step 2 15 ratchet 2 1/2 vel 70
+  step 2 16 ratchet 4 1/4
+  lock 6 1 tune E1
+  lock 6 3 tune D1
+  lock 6 11 tune B0
+
+song loop on
+  1x4 2x4 1x3 3

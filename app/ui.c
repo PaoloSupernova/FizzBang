@@ -153,6 +153,8 @@ static int action_needs_confirm(uint32_t a)
     case PA_SAVE_AS: return ui.target != dt.slot;
     case PA_LOAD:
     case PA_REVERT: return dt.dirty;
+    case PA_KIT:
+    case PA_DEMO:
     case PA_NEW:
     case PA_PASTE_PTN:
     case PA_CLEAR_PTN:
@@ -177,6 +179,25 @@ static void run_action(uint32_t a)
         if (data_save_as(ui.target) == 0)
             ui_say("SAVING", "", 0);
         break;
+    case PA_KIT:                                            /* the kit's sounds and master: the patterns stay */
+        f = plat_lock();
+        fzb_kit_load(ui.target, &proj);
+        plat_unlock(f);
+        for (t = 0; t < FZB_TRACKS; t++)
+            ui.lib[t] = (uint8_t)(1u + ui.target * FZB_TRACKS + t);
+        project_to_engine();
+        data_touch();
+        ui_say("KIT LOADED", fzb_kit(ui.target)->name, 0);
+        break;
+    case PA_DEMO:                                           /* a whole demo in the open slot, unsaved */
+        transport_stop();
+        data_demo(ui.target);
+        for (t = 0; t < FZB_TRACKS; t++)
+            ui.lib[t] = (uint8_t)(1u + ui.target * FZB_TRACKS + t);
+        project_to_engine();
+        select_pattern(0);
+        ui_say("DEMO LOADED", fzb_kit(ui.target)->name, 0);
+        break;
     case PA_LOAD:
     case PA_NEW:
     case PA_REVERT:
@@ -188,6 +209,8 @@ static void run_action(uint32_t a)
                 ui_say("LOADED", "", 0);
         } else if (a == PA_NEW) {
             data_new();
+            for (t = 0; t < FZB_TRACKS; t++)
+                ui.lib[t] = (uint8_t)(1u + t);              /* (the Init kit's sounds) */
             ui_say("NEW PROJECT", "", 0);
         } else if (a == PA_REVERT && data_revert() == 0) {
             ui_say("REVERTED", "", 0);
@@ -421,8 +444,8 @@ static void encoders(void)
             }
             continue;
         }
-        if (f.k == F_SOUND)                                  /* PRESET: the library, an entry a detent */
-            v = ui.lib[ui.track] == NONE8 ? 0 : (int32_t)ui.lib[ui.track] + (d > 0 ? 1 : -1);
+        if (f.k == F_SOUND)                                  /* PRESET: the library, an entry a detent (faster */
+            v = ui.lib[ui.track] == NONE8 ? 0 : (int32_t)ui.lib[ui.track] + d;   /* turns skip; fv_set clamps) */
         else
             v = fv_get(f) + d;
         if (f.k == F_SEC) {

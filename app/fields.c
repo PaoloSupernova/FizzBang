@@ -15,11 +15,11 @@ enum { PJ_ACTION, PJ_TARGET, PJ_POS, PJ_CHAR };
 enum { SE_CHANNEL, SE_CLOCKIN, SE_CLOCKOUT, SE_NOTESOUT, SE_VELOCITY, SE_QUANTISE, SE_BRIGHT, SE_AUTOSAVE, SE_USBFULL,
        SE_NOTE1 };
 /* the PROJECT page's actions: SAVE runs the one chosen */
-enum { PA_SAVE, PA_SAVE_AS, PA_LOAD, PA_NEW, PA_REVERT, PA_COPY_PTN, PA_PASTE_PTN, PA_CLEAR_PTN, PA_COPY_TRK,
-       PA_PASTE_TRK, PA_CLEAR_TRK, PA_COPY_SND, PA_PASTE_SND, NPA };
+enum { PA_SAVE, PA_SAVE_AS, PA_LOAD, PA_NEW, PA_KIT, PA_DEMO, PA_REVERT, PA_COPY_PTN, PA_PASTE_PTN, PA_CLEAR_PTN,
+       PA_COPY_TRK, PA_PASTE_TRK, PA_CLEAR_TRK, PA_COPY_SND, PA_PASTE_SND, NPA };
 static const char *const PA_NAME[NPA] = {
-    "SAVE", "SAVE AS", "LOAD", "NEW", "REVERT", "COPY PATTERN", "PASTE PATTERN", "CLEAR PATTERN", "COPY TRACK",
-    "PASTE TRACK", "CLEAR TRACK", "COPY SOUND", "PASTE SOUND",
+    "SAVE", "SAVE AS", "LOAD", "NEW", "LOAD KIT", "LOAD DEMO", "REVERT", "COPY PATTERN", "PASTE PATTERN",
+    "CLEAR PATTERN", "COPY TRACK", "PASTE TRACK", "CLEAR TRACK", "COPY SOUND", "PASTE SOUND",
 };
 
 typedef struct {
@@ -111,13 +111,18 @@ static const page_t PAGES[NPAGES] = {
     {"SETTINGS", "GROUP", 5, SEC_SET, PF_SETTINGS_F, 0},
 };
 
-/* the sound library that PRESET browses: the Init sound now; the factory sounds join it in Phase 5 */
-typedef struct {
-    const char *name;
-    void (*make)(fzb_sound_t *s);
-} lib_t;
-static const lib_t LIB[] = {{"INIT", fzb_sound_init}};
-#define NLIB (sizeof LIB / sizeof LIB[0])
+/* the sound library that PRESET browses: the plain INIT sound, then each kit's eight, the Init kit's first */
+#define NLIB (1u + fzb_kit_count() * FZB_TRACKS)
+static void lib_sound(uint32_t i, fzb_sound_t *s, char name[FZB_SOUND_NAME_LEN])
+{
+    if (i == 0u) {
+        fzb_sound_init(s);
+        memset(name, 0, FZB_SOUND_NAME_LEN);
+        memcpy(name, "INIT", 4);
+    } else {
+        fzb_kit_sound((i - 1u) / FZB_TRACKS, (i - 1u) % FZB_TRACKS, s, name);
+    }
+}
 
 /* the clipboard: a pattern (or the pattern a track came from), or a sound */
 enum { CLIP_NONE, CLIP_PATTERN, CLIP_TRACK, CLIP_SOUND };
@@ -151,6 +156,14 @@ static struct {
     uint8_t lights_sig_ok;
     uint32_t lights_sig, lit_keys, lit_buttons;   /* the bright ones, as last set */
 } ui;
+
+/* the target the chosen action takes: a slot (SAVE AS, LOAD), a kit (LOAD KIT, the Init kit first) or a demo (each
+ * factory kit has one) */
+static int32_t target_lo(void) { return ui.action == PA_DEMO ? 1 : 0; }
+static int32_t target_hi(void)
+{
+    return ui.action == PA_KIT || ui.action == PA_DEMO ? (int32_t)fzb_kit_count() - 1 : (int32_t)FZB_SLOTS - 1;
+}
 
 static uint32_t cur_pattern(void) { return seq.cur % FZB_PATTERNS; }
 static fzb_pattern_t *pat(void) { return &proj.pattern[cur_pattern()]; }
@@ -322,6 +335,8 @@ static void fv_range(fld_t f, int32_t *lo, int32_t *hi)
     case F_PRJ: {
         static const int8_t HI[] = {NPA - 1, FZB_SLOTS - 1, FZB_NAME_LEN - 2, 37};
         *hi = HI[f.i];
+        if (f.i == PJ_TARGET)
+            *lo = target_lo(), *hi = target_hi();
         break;
     }
     case F_SET: {
@@ -418,7 +433,10 @@ static void fv_label(fld_t f, char *b)
     case F_STP: str_set(b, STP[f.i], 12); break;
     case F_MAC: str_set(b, MAC[f.i], 12); break;
     case F_SNG: str_set(b, SNG[f.i], 12); break;
-    case F_PRJ: str_set(b, PRJ[f.i & 3], 12); break;
+    case F_PRJ:
+        str_set(b, f.i == PJ_TARGET && ui.action == PA_KIT ? "KIT" : f.i == PJ_TARGET && ui.action == PA_DEMO ? "DEMO"
+                   : PRJ[f.i & 3], 12);
+        break;
     case F_SET:
         if (f.i >= SE_NOTE1) {
             str_set(b, "TRACK ", 12);
@@ -570,6 +588,8 @@ static void fv_text(fld_t f, int32_t v, char *b)
     case F_PRJ:
         if (f.i == PJ_ACTION)
             str_set(b, PA_NAME[v % NPA], 16);
+        else if (f.i == PJ_TARGET && (ui.action == PA_KIT || ui.action == PA_DEMO))
+            str_set(b, fzb_kit((uint32_t)v) ? fzb_kit((uint32_t)v)->name : "", 16);
         else if (f.i == PJ_TARGET) {
             str_set(b, "SLOT ", 12);
             int_text(v + 1, b + 5);
@@ -707,9 +727,11 @@ static void fv_set(fld_t f, int32_t v)
         data_touch();
         break;
     case F_PRJ:
-        if (f.i == PJ_ACTION)
+        if (f.i == PJ_ACTION) {
             ui.action = (uint8_t)v;
-        else if (f.i == PJ_TARGET)
+            if (ui.target < target_lo() || ui.target > target_hi())   /* (into the new action's range) */
+                ui.target = (uint8_t)target_lo();
+        } else if (f.i == PJ_TARGET)
             ui.target = (uint8_t)v;
         else if (f.i == PJ_POS)
             ui.name_pos = (uint8_t)v;
@@ -753,9 +775,7 @@ static void fv_set(fld_t f, int32_t v)
         break;
     case F_SOUND: {
         uint32_t i = (uint32_t)v % NLIB;
-        LIB[i].make(snd());
-        memset(proj.sound_name[ui.track], 0, FZB_SOUND_NAME_LEN);
-        str_set(proj.sound_name[ui.track], LIB[i].name, FZB_SOUND_NAME_LEN);
+        lib_sound(i, snd(), proj.sound_name[ui.track]);
         ui.lib[ui.track] = (uint8_t)i;
         sound_to_engine(ui.track);
         data_touch();

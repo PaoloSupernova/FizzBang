@@ -5,6 +5,11 @@
  *   fzb_tool groove OUT              a plain project that plays: the INIT kit, a 16-step beat on tracks 1, 2 and 4
  *   fzb_tool render FILE N|song OUT  its pattern 1 N times, or its song, as the emulator's WAV export makes it
  *                                    (app/engine/offline.c, 256 frames a call, 24-bit as app/web/emu/app.js rounds)
+ *   fzb_tool kits                    the factory kits: number, name, style, tempo, patterns, song rows
+ *   fzb_tool kit-fzb K OUT           kit K's demo as a .fzb
+ *   fzb_tool kit-demo K N|song OUT   kit K's demo rendered: its pattern 1 N times, or its song (a WAV)
+ *   fzb_tool kit-hit K T VEL OUT [dry]   one hit of kit K's track T (1..8) at velocity VEL (1..127), 2 s, as raw
+ *                                    32-bit float stereo; dry: no delay, reverb or master effects (to measure it)
  *   fzb_tool same A B                the two files load into the same project (exit 0), or not (exit 1)
  *   fzb_tool info FILE               its size, version and name */
 #include <stdio.h>
@@ -13,6 +18,7 @@
 #include "fzb_format.h"
 #include "project_check.h"
 #include "fzb_offline.h"
+#include "fzb_kits.h"
 #include <math.h>
 
 static fzb_project_t A, B;
@@ -62,8 +68,66 @@ static int render(const char *in, const char *what, const char *out)
     return 0;
 }
 
+static int write_fzb(const fzb_project_t *pr, const char *out)
+{
+    int32_t n = fzb_save_fzb(pr, buf, sizeof buf);
+    FILE *f;
+    if (n < 0 || !(f = fopen(out, "wb")))
+        return 1;
+    fwrite(buf, 1, (size_t)n, f);
+    fclose(f);
+    printf("%s: %d bytes\n", out, (int)n);
+    return 0;
+}
+
+static int kit_hit(uint32_t k, uint32_t t, uint32_t vel, const char *out, int dry)
+{
+    static fzb_engine_t e;
+    static float lr[2u * 256u];
+    uint32_t i, s;
+    FILE *f;
+    fzb_kit_demo(k, &A);
+    if (dry) {
+        for (s = 0; s < FZB_TRACKS; s++)
+            A.kit[s].p[FZB_P_DELAY_SEND] = A.kit[s].p[FZB_P_REVERB_SEND] = 0;
+        fzb_master_init(&A.master);
+    }
+    if (fzb_engine_init(&e, 44100.0f, lines, sizeof lines) || !(f = fopen(out, "wb")))
+        return 1;
+    fzb_project_to_engine(&A, &e);
+    fzb_trigger(&e, (int)(t - 1u), (float)vel / 127.0f, 0, 0, 0);
+    for (i = 0; i < 2u * 44100u / 256u; i++) {
+        fzb_render(&e, lr, 256u);
+        fwrite(lr, sizeof lr, 1, f);
+    }
+    fclose(f);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "kits")) {
+        uint32_t k;
+        for (k = 0; k < fzb_kit_count(); k++) {
+            const fzb_kit_t *kt = fzb_kit(k);
+            printf("%u %s (%s) %u.%u BPM, %u patterns, %u song rows\n", (unsigned)k, kt->name, kt->style,
+                   kt->tempo10 / 10u, kt->tempo10 % 10u, kt->npatterns, kt->song_len);
+        }
+        return 0;
+    }
+    if (argc == 4 && !strcmp(argv[1], "kit-fzb")) {
+        fzb_kit_demo((uint32_t)strtoul(argv[2], 0, 10), &A);
+        return write_fzb(&A, argv[3]);
+    }
+    if (argc == 5 && !strcmp(argv[1], "kit-demo")) {
+        fzb_kit_demo((uint32_t)strtoul(argv[2], 0, 10), &A);
+        if (write_fzb(&A, "/tmp/fzb_tool_demo.fzb"))
+            return 1;
+        return render("/tmp/fzb_tool_demo.fzb", argv[3], argv[4]);
+    }
+    if ((argc == 6 || argc == 7) && !strcmp(argv[1], "kit-hit"))
+        return kit_hit((uint32_t)strtoul(argv[2], 0, 10), (uint32_t)strtoul(argv[3], 0, 10),
+                       (uint32_t)strtoul(argv[4], 0, 10), argv[5], argc == 7);
     if (argc == 5 && !strcmp(argv[1], "make")) {
         int32_t n;
         FILE *f;

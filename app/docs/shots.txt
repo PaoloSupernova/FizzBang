@@ -1,16 +1,17 @@
 # The manual's pictures of the screen (app/docs/img) and the release's (docs/img/screen.png), from the host simulator:
 #   app/build/host/fizzbang_host app/docs/shots.txt app/docs/img        (make shots)
-# A beat on four tracks, a step lock on track 4's step 3, then each page in the order the manual gives them.
+# Slot 1's demo (NEON SIGNAL), its step lock on track 6's step 4 moved up a tone, then each page in the order the
+# manual gives them.
 wait 600
-fzb_groove 2
-# a step lock: track 4, the SOUND page, step 3 held while TUNE turns
-tapkey b3
+# the step lock: track 6, the SOUND page, step 4 held while TUNE turns
+tapkey b5
 tap EDIT
 wait 50
-key w2 down
-turn SELECT 6
+key w3 down
+wait 30
+turn SELECT 2
 wait 50
-key w2 up
+key w3 up
 tap HOME
 tap PLAY
 wait 900

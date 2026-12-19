@@ -1,7 +1,9 @@
 # The pages, buttons, keys, encoders, lights and MIDI in the host simulator (docs/UI.md): ./build.sh --host, then
 #   app/build/host/fizzbang_host app/tests/ui.txt app/build/host
 # Parameter numbers: app/engine/fzb_engine.h (52 CUTOFF, 59 LEVEL, 63 MACRO 1).
+# A slot never saved opens a demo (data.txt checks that); this script starts from NEW, the Init kit and no steps.
 wait 600
+fzb_new
 expect is_pattern 1
 expect lit_HOME 1
 # each page button, and the ones that cycle (EDIT three pages, FX and GLO two)
@@ -69,7 +71,7 @@ wait 30
 key w4 up
 expect locks 1
 expect steps_on 1
-expect param52 127
+expect param52 77
 shot lock.png
 # a step held, then SEL: its locks cleared
 key w4 down
@@ -80,10 +82,10 @@ expect locks 0
 expect steps_on 1
 # an encoder alone edits the track's sound
 spin ALGO -27
-expect param52 100
+expect param52 50
 tap GLO
 spin ALGO -9
-expect param59 91
+expect param59 118
 tap HOME
 # tempo: 1 BPM a detent, 0.1 with SEL held
 spin ALGO 5
@@ -191,7 +193,7 @@ fzb_groove 1
 expect steps_on 14
 tap ARP
 expect is_project 1
-spin SELECT 5
+spin SELECT 7
 tap SAVE
 expect clip 1
 tap HOME
@@ -208,7 +210,7 @@ spin K2 -15
 expect name0 70
 shot project.png
 # SAVE AS slot 2 (another slot: SAVE twice), then LOAD slot 1
-spin SELECT -5
+spin SELECT -7
 spin ALGO 1
 tap SAVE
 tap SAVE
@@ -223,7 +225,7 @@ tap SAVE
 wait 100
 expect slot 0
 expect stamp 0
-expect name0 85
+expect name0 78
 spin ALGO 1
 tap SAVE
 wait 100
@@ -237,7 +239,7 @@ expect steps_on 14
 tap SAVE
 expect steps_on 0
 expect dirty 1
-spin SELECT 1
+spin SELECT 3
 tap SAVE
 tap SAVE
 wait 1200

@@ -3,6 +3,7 @@
 /* The engine's golden-test scenes. Each covers one part of the engine (an algorithm, a stage, an effect) or the whole
  * at once. The fixture sounds here exist to exercise the engine; FizzBang's factory kits come in Phase 5. */
 #include "scenes.h"
+#include "fzb_kits.h"
 
 /* operator ratio indices into fzb_ratio_table */
 enum { R_0_5 = 1, R_1 = 3, R_1_41 = 4, R_2 = 7, R_2_76 = 9, R_3 = 10, R_4_24 = 13, R_5_4 = 15, R_7 = 18, R_9 = 21 };
@@ -422,7 +423,7 @@ static void stress(fzb_engine_t *e, scene_t *s)
 }
 
 /* --------------------------------------------------------------------------------------- sequencer scenes --- */
-/* test patterns for the golden renders, not demo content (that is Phase 5) */
+/* test patterns for the golden renders (the factory demos follow below) */
 static fzb_project_t proj;
 
 static fzb_step_t st_on(uint32_t vel) { return fzb_step_set_vel(fzb_step_set_on(FZB_STEP_DEFAULT, 1), vel); }
@@ -536,6 +537,38 @@ static void seq_stress(fzb_engine_t *e, scene_t *s)
     s->secs = 8.0f;
 }
 
+/* ----------------------------------------------------------------------------------------- the factory kits --- */
+/* kit N: each of its eight sounds once, half a second apart, with its master; demo N: the kit's demo song once */
+static void kit_scene(fzb_engine_t *e, scene_t *s, uint32_t k)
+{
+    uint32_t t;
+    fzb_kit_demo(k, &proj);
+    for (t = 0; t < FZB_TRACKS; t++) {
+        e->sound[t] = proj.kit[t];
+        hit(s, 0.5 * t, (int)t, 100.0f / 127.0f);
+    }
+    e->master = proj.master;
+    s->secs = 5.0f;
+}
+
+static void demo_scene(scene_t *s, uint32_t k)
+{
+    uint32_t r, steps = 0;
+    fzb_kit_demo(k, &proj);
+    for (r = 0; r < proj.song_len; r++)
+        steps += (uint32_t)proj.song[r].repeats * proj.pattern[proj.song[r].pattern].length;
+    s->project = &proj;
+    s->from_song = 1;
+    s->secs = (float)steps * 15.0f / ((float)proj.tempo10 * 0.1f) + 1.0f;
+    if (s->secs > 40.0f)
+        s->secs = 40.0f;
+}
+
+#define KIT_SCENE(n) static void kit##n(fzb_engine_t *e, scene_t *s) { kit_scene(e, s, n); }
+#define DEMO_SCENE(n) static void demo##n(fzb_engine_t *e, scene_t *s) { (void)e; demo_scene(s, n); }
+KIT_SCENE(0) KIT_SCENE(1) KIT_SCENE(2) KIT_SCENE(3) KIT_SCENE(4) KIT_SCENE(5) KIT_SCENE(6) KIT_SCENE(7) KIT_SCENE(8)
+DEMO_SCENE(1) DEMO_SCENE(2) DEMO_SCENE(3) DEMO_SCENE(4) DEMO_SCENE(5) DEMO_SCENE(6) DEMO_SCENE(7) DEMO_SCENE(8)
+
 const scene_entry_t scenes[] = {
     {"algo0", algo0}, {"algo1", algo1}, {"algo2", algo2}, {"algo3", algo3},
     {"algo4", algo4}, {"algo5", algo5}, {"algo6", algo6}, {"algo7", algo7},
@@ -550,5 +583,9 @@ const scene_entry_t scenes[] = {
     {"delay_sync", delay_sync}, {"delay_pingpong", delay_pingpong}, {"delay_free", delay_free},
     {"reverb", reverb}, {"groove", groove}, {"comp", comp}, {"crush", crush}, {"stress", stress},
     {"seq_basic", seq_basic}, {"seq_features", seq_features}, {"seq_chain", seq_chain}, {"seq_stress", seq_stress},
+    {"kit0", kit0}, {"kit1", kit1}, {"kit2", kit2}, {"kit3", kit3}, {"kit4", kit4}, {"kit5", kit5}, {"kit6", kit6},
+    {"kit7", kit7}, {"kit8", kit8},
+    {"demo1", demo1}, {"demo2", demo2}, {"demo3", demo3}, {"demo4", demo4}, {"demo5", demo5}, {"demo6", demo6},
+    {"demo7", demo7}, {"demo8", demo8},
 };
 const uint32_t scene_count = (uint32_t)(sizeof scenes / sizeof scenes[0]);

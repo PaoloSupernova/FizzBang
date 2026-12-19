@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Industrial: a clipped hammer of a kick, a sheet-metal snare, a burst of steam, sparking hats, a grinder, a chain,
+# a ringing pipe and a siren. The demo pounds in sixteenths with the chain on a 6-step loop and the bitcrush on.
+kit RUST FOUNDRY
+style industrial
+tempo 126
+swing 50
+accent 26
+seed 6660
+
+master
+  delay_sync on  delay_div 1/8T  delay_feedback 52  delay_tone -30  delay_level 76
+  reverb_size 84  reverb_damping 100  predelay 30ms  reverb_level 86
+  comp 70  comp_attack 30  comp_release 40  makeup 53
+  crush_rate 18  crush_bits 58  crush_mix 30
+
+sound 1 HAMMER
+  algo STACK  tune B1  pitch_amount +40  pitch_decay 22ms
+  decay 300ms  vel_sens 127  amp_level 100  level 104
+  op1 ratio 1  level 127  decay 3s
+  op2 ratio 2  level 60  decay 12ms
+  noise 60  colour lp:6kHz  noise_decay 10ms
+  drive_type hard  drive 50
+  macro1 tune 20
+  macro2 decay 40
+  macro3 drive 40
+  macro4 op2_level 30  noise 40
+
+sound 2 SHEET METAL
+  algo 3_TO_1  tune D4  pitch_amount +9  pitch_decay 18ms
+  decay 180ms  vel_sens 127
+  op1 ratio 1  level 116
+  op2 ratio 3.5  level 70  decay 90ms
+  op3 ratio 5.4  level 60  decay 70ms
+  noise 104  colour hp:2kHz  noise_decay 200ms
+  drive_type fold  drive 40
+  amp_level 98  level 100
+  reverb 40
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 op2_level 30  op3_level 30
+  macro4 drive 40
+
+sound 3 STEAM
+  op1 level 0
+  noise 127  colour hp:1kHz  noise_attack 3ms  noise_decay 260ms
+  filter hp  cutoff 2500Hz  reso 30  filter_env +10  filter_decay 200ms
+  drive_type decimate  drive 30
+  amp_level 116  level 104  vel_sens 100  pan -14
+  reverb 30
+  macro1 cutoff 30
+  macro2 noise_decay 30
+  macro3 reso 40
+  macro4 drive 40
+
+sound 4 SPARK
+  algo 2_PAIRS  decay 30ms  vel_sens 110
+  op1 fixed 610Hz  level 116
+  op2 fixed 2330Hz  level 120
+  op3 fixed 1010Hz  level 112
+  op4 fixed 3390Hz  level 120
+  noise 80  colour hp:6kHz  noise_decay 24ms
+  filter bp  cutoff 8500Hz  reso 34
+  drive_type decimate  drive 6
+  amp_level 120  level 104  pan +12
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 drive 40
+
+sound 5 GRINDER
+  algo 2_PAIRS  decay 380ms  vel_sens 100
+  op1 fixed 610Hz  level 116
+  op2 fixed 2330Hz  level 120
+  op3 fixed 1010Hz  level 112
+  op4 fixed 3390Hz  level 120
+  noise 90  colour hp:4kHz  noise_decay 360ms
+  filter bp  cutoff 6kHz  reso 40
+  drive_type fold  drive 36
+  amp_level 108  level 94  pan +12
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 drive 40
+
+sound 6 CHAIN
+  algo 1_TO_3  tune F3  decay 220ms  vel_sens 110
+  op1 ratio 1  level 104  decay 300ms
+  op2 ratio 2.76  level 96  decay 200ms
+  op3 ratio 4.24  level 90  decay 150ms
+  op4 ratio 1.73  level 80  decay 80ms
+  feedback 50
+  noise 50  colour hp:3kHz  noise_decay 40ms
+  drive_type fold  drive 26
+  amp_level 100  level 98  pan -24
+  delay 30
+  macro1 tune 18
+  macro2 decay 40
+  macro3 op4_level 30  feedback 30
+  macro4 drive 40  delay 30
+
+sound 7 IRON PIPE
+  algo 2_PAIRS  tune A4  pitch_amount +2  pitch_decay 8ms
+  decay 420ms  vel_sens 100
+  op1 ratio 1  level 120  decay 2s
+  op2 ratio 2.76  level 30  decay 40ms
+  op3 ratio 1.5  level 70  decay 2s
+  op4 ratio 4  level 20  decay 30ms
+  filter bp  cutoff 900Hz  reso 70
+  amp_level 112  level 98  pan +26
+  reverb 46
+  macro1 tune 18
+  macro2 decay 40
+  macro3 reso 30  cutoff 20
+  macro4 reverb 40
+
+sound 8 SIREN
+  algo STACK  tune E4  pitch_amount -14  pitch_decay 700ms
+  attack 30ms  hold 200ms  decay 900ms  vel_sens 60
+  op1 ratio 1  level 110
+  op2 ratio 1.5  level 60  decay 1s
+  op3 ratio 2  level 30
+  filter lp  cutoff 3kHz  reso 30
+  drive_type soft  drive 30
+  amp_level 96  level 88
+  delay 70  reverb 50
+  macro1 tune 18  pitch_amount 20
+  macro2 decay 30  hold 30
+  macro3 cutoff 30
+  macro4 delay 40
+
+# the machine: the hammer on each beat and its echo before, the steam on the offbeat, sparks in sixteenths
+pattern 1
+  1 x..-x..-x..-x..-
+  2 ....X.......X...
+  3 ..o...o...o...o.
+  4 xoxoxoxoxoxoxoxo
+  5 ................
+  6 x..x.x
+  7 ................
+  8 ................
+  track 6 len 6
+  step 4 16 ratchet 3 1/3
+  lock 6 4 tune C3
+  lock 6 6 tune G3
+
+# louder: the pipe rings out, the grinder opens, the snare adds a flam
+pattern 2
+  1 x..-x..-x..-x..-
+  2 ....X.......X..o
+  3 ..o...o...o...o.
+  4 xoxoxoxoxoxoxoxo
+  5 ......x.......x.
+  6 x..x.x
+  7 x.........x.....
+  8 ................
+  track 6 len 6
+  step 2 5 ratchet 2 1/8
+  step 2 13 ratchet 2 1/8
+  step 2 16 prob 50
+  lock 6 4 tune C3
+  lock 6 6 tune G3
+  lock 7 11 tune E4
+
+# the alarm: the siren rises over a halted floor, the chain on its own
+pattern 3
+  1 x...............
+  2 ............X...
+  3 ................
+  4 x.x.x.x.x.x.x.x.
+  5 ................
+  6 x..x.x
+  7 ................
+  8 x.......x.......
+  track 6 len 6
+  lock 8 9 tune A4
+  lock 6 4 tune C3
+  lock 6 6 tune G3
+
+song loop on
+  1x4 2x4 3 2x3

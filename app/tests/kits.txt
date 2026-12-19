@@ -1,0 +1,56 @@
+# The factory kits in the app (app/engine/kits.c, docs/KITS.md) in the host simulator:
+#   app/build/host/fizzbang_host app/tests/kits.txt build/sim
+# A slot never saved opens a demo that plays; LOAD DEMO and LOAD KIT on the PROJECT page; the library on PRESET.
+wait 600
+expect name0 78
+expect tempo 1270
+expect dirty 0
+tap PLAY
+wait 1200
+expect playing 1
+expect hits >8
+tap PLAY
+# LOAD DEMO (action 6): the third kit's demo, after SAVE twice; unsaved in the open slot
+tap ARP
+spin SELECT 5
+listen
+spin ALGO 2
+wait 400
+said SUNDAY CELLAR
+tap SAVE
+tap SAVE
+expect name0 83
+expect tempo 1240
+expect dirty 1
+said DEMO LOADED
+# LOAD KIT (action 5): the Init kit's sounds under the demo's patterns
+spin SELECT -1
+spin ALGO -9
+wait 400
+said INIT
+tap SAVE
+tap SAVE
+said KIT LOADED
+expect steps_on 40
+expect name0 83
+tapkey b0
+expect sname0 75
+expect lib 1
+# PRESET on the SOUND page: the library, an entry a detent, from the entry loaded last
+tap EDIT
+spin PRESET 1
+expect lib 2
+expect sname0 83
+spin PRESET -1
+wait 100
+spin PRESET -1
+expect lib 0
+expect sname0 73
+# NEW (action 4): the Init kit, no steps
+tap ARP
+spin SELECT -1
+tap SAVE
+tap SAVE
+expect steps_on 0
+tapkey b1
+expect sname0 83

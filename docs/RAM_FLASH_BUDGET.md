@@ -19,7 +19,7 @@ Status: provisional. The device figures below come from fm1-base's own measureme
 | 0xFE000 to 0xFEFFF | 4 KiB | spare | none |
 | 0xFF000 to 0xFFFFF | 4 KiB | `key_mac` | never written |
 
-Firmware size: fm1-base's template without a radio measured 77 KB of flash. FizzBang adds the engine, UI, fonts it needs and the factory kits. That leaves about 500 KB of the app slot for them, ample on paper; the first device build confirms it.
+Firmware size: fm1-base's template without a radio measured 77 KB of flash. FizzBang adds the engine, UI, fonts it needs and the factory kits. That leaves about 500 KB of the app slot for them, ample on paper; the first device build confirms it. The factory kits take about 17 KB of constant data (Phase 5, `app/engine/fzb_kits_data.h`, measured on the host; a little less with the FM-1's 32-bit pointers).
 
 ### Store objects (fm1-base pool, one 4 KiB sector per copy, payload up to 3,840 B)
 

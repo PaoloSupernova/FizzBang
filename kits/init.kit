@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# FizzBang's Init kit: plain, balanced sounds to start a project from. Each track keeps the layout each factory
+# kit shares (kits/README.md). Macros: 1 pitch, 2 decay, 3 tone, 4 character.
+kit INIT
+style init
+tempo 120
+swing 50
+accent 20
+
+master
+  delay_sync on  delay_div 1/8D  delay_feedback 40  delay_tone -10  delay_level 90
+  reverb_size 50  reverb_damping 60  predelay 8ms  reverb_level 90
+
+sound 1 KICK
+  amp_level 106
+  algo STACK  tune G1  pitch_amount +36  pitch_decay 35ms
+  decay 450ms  vel_sens 80  level 119
+  op1 ratio 1  level 127  decay 3s
+  op2 ratio 1  level 58  decay 14ms
+  noise 26  colour hp:2kHz  noise_decay 8ms
+  macro1 tune 24  pitch_amount 12
+  macro2 decay 40
+  macro3 op2_level 40  op2_decay 24
+  macro4 pitch_decay 30  noise 50
+
+sound 2 SNARE
+  algo 3_TO_1  tune G3  pitch_amount +7  pitch_decay 30ms
+  decay 170ms  vel_sens 90
+  op1 ratio 1  level 127
+  op2 ratio 1.41  level 52  decay 60ms
+  op3 ratio 2.76  level 34  decay 40ms
+  noise 104  colour hp:1500Hz  noise_decay 210ms
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 colour 30  op2_level 20
+  macro4 noise 40  op3_level 30
+
+sound 3 CLAP
+  op1 level 0
+  noise 127  colour hp:700Hz  noise_attack 1ms  noise_decay 190ms
+  filter bp  cutoff 1300Hz  reso 46
+  amp_level 127  level 127  vel_sens 90
+  reverb 22
+  macro1 cutoff 30
+  macro2 noise_decay 30
+  macro3 reso 40
+  macro4 reverb 50
+
+sound 4 CLOSED HAT
+  algo 2_PAIRS  decay 48ms  vel_sens 90
+  op1 fixed 540Hz  level 110
+  op2 fixed 1910Hz  level 110
+  op3 fixed 820Hz  level 110
+  op4 fixed 2630Hz  level 110
+  noise 70  colour hp:5kHz  noise_decay 40ms
+  filter bp  cutoff 8kHz  reso 30
+  amp_level 118  level 112
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 24  op4_level 24
+
+sound 5 OPEN HAT
+  algo 2_PAIRS  decay 420ms  vel_sens 90
+  op1 fixed 540Hz  level 110
+  op2 fixed 1910Hz  level 110
+  op3 fixed 820Hz  level 110
+  op4 fixed 2630Hz  level 110
+  noise 70  colour hp:5kHz  noise_decay 380ms
+  filter bp  cutoff 8kHz  reso 30
+  amp_level 111  level 106
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 24  op4_level 24
+
+sound 6 LOW TOM
+  amp_level 109
+  algo 2_PAIRS  tune G2  pitch_amount +12  pitch_decay 80ms
+  decay 380ms  vel_sens 90  level 127
+  op1 ratio 1  level 127
+  op2 ratio 1.41  level 30  decay 60ms
+  op3 level 0
+  macro1 tune 24
+  macro2 decay 40
+  macro3 op2_level 40
+  macro4 pitch_amount 20
+
+sound 7 HIGH TOM
+  amp_level 109
+  algo 2_PAIRS  tune D3  pitch_amount +12  pitch_decay 70ms
+  decay 300ms  vel_sens 90  level 127
+  op1 ratio 1  level 127
+  op2 ratio 1.41  level 30  decay 50ms
+  macro1 tune 24
+  macro2 decay 40
+  macro3 op2_level 40
+  macro4 pitch_amount 20
+
+sound 8 RIM
+  amp_level 109
+  algo ADDITIVE  decay 45ms  vel_sens 90  level 127
+  op1 fixed 1700Hz  level 110  decay 25ms
+  op2 fixed 480Hz  level 100  decay 40ms
+  noise 60  colour hp:3kHz  noise_decay 6ms
+  macro1 op1_freq 16  op2_freq 16
+  macro2 decay 30
+  macro3 noise 40
+  macro4 op2_level 30

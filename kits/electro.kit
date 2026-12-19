@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Electro: a booming kick that drops a long way, snappy noise, laser toms, a chrome bell and a data zap.
+# The demo plays a broken kick against a tight backbeat; the toms carry a little tune of step locks.
+kit NEON SIGNAL
+style electro
+tempo 127
+swing 52
+accent 22
+seed 4101
+
+master
+  delay_sync on  delay_div 1/8D  delay_feedback 46  delay_tone -14  pingpong on  delay_level 92
+  reverb_size 46  reverb_damping 64  predelay 12ms  reverb_level 84
+  comp 34  comp_attack 46  comp_release 58  makeup 4
+
+sound 1 SUB DROP
+  algo STACK  tune F1  pitch_amount +34  pitch_decay 70ms
+  decay 720ms  vel_sens 80  amp_level 108  level 112
+  op1 ratio 1  level 127  decay 3s
+  op2 ratio 0.5  level 44  decay 30ms
+  noise 30  colour hp:3kHz  noise_decay 6ms
+  drive_type soft  drive 18
+  macro1 tune 20  pitch_amount 10
+  macro2 decay 36
+  macro3 op2_level 40  drive 30
+  macro4 pitch_decay 28  noise 50
+
+sound 2 ZAP SNARE
+  algo 3_TO_1  tune A3  pitch_amount +10  pitch_decay 22ms
+  decay 130ms  vel_sens 124
+  op1 ratio 1  level 120
+  op2 ratio 2.76  level 46  decay 40ms
+  op3 ratio 1.41  level 30  decay 30ms
+  noise 112  colour hp:2500Hz  noise_decay 150ms
+  drive_type hard  drive 6
+  reverb 14
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 colour 26
+  macro4 drive 40  op2_level 26
+
+sound 3 STATIC CLAP
+  op1 level 0
+  noise 127  colour hp:600Hz  noise_attack 1ms  noise_decay 170ms
+  filter bp  cutoff 1100Hz  reso 52
+  drive_type soft  drive 20
+  amp_level 127  level 124  vel_sens 90
+  reverb 30
+  macro1 cutoff 30
+  macro2 noise_decay 30
+  macro3 reso 40
+  macro4 reverb 50
+
+sound 4 TICK HAT
+  algo 2_PAIRS  decay 34ms  vel_sens 96
+  op1 fixed 590Hz  level 112
+  op2 fixed 2080Hz  level 112
+  op3 fixed 870Hz  level 108
+  op4 fixed 2870Hz  level 112
+  noise 74  colour hp:6kHz  noise_decay 30ms
+  filter bp  cutoff 9kHz  reso 26
+  amp_level 120  level 110  pan +6
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 24  op4_level 24
+
+sound 5 SIZZLE HAT
+  algo 2_PAIRS  decay 300ms  vel_sens 90
+  op1 fixed 590Hz  level 112
+  op2 fixed 2080Hz  level 112
+  op3 fixed 870Hz  level 108
+  op4 fixed 2870Hz  level 112
+  noise 80  colour hp:6kHz  noise_decay 280ms
+  filter bp  cutoff 8500Hz  reso 30
+  amp_level 112  level 100  pan +6
+  choke 1  delay 18
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 24  delay 40
+
+sound 6 LASER TOM
+  algo 2_PAIRS  tune C3  pitch_amount +24  pitch_decay 140ms
+  decay 340ms  vel_sens 90  level 116
+  op1 ratio 1  level 127
+  op2 ratio 2  level 40  decay 90ms
+  op3 level 0
+  delay 20  pan -10
+  macro1 tune 24
+  macro2 decay 36  pitch_decay 20
+  macro3 op2_level 40
+  macro4 pitch_amount 20  delay 40
+
+sound 7 CHROME BELL
+  algo ADDITIVE  tune C3  decay 190ms  vel_sens 90
+  op1 fixed 560Hz  level 112  decay 1s
+  op2 fixed 845Hz  level 104  decay 1s
+  op3 level 0
+  filter bp  cutoff 1400Hz  reso 30
+  drive_type soft  drive 30
+  amp_level 116  level 106  pan +14  delay 16
+  macro1 op1_freq 14  op2_freq 14
+  macro2 decay 40
+  macro3 cutoff 30
+  macro4 drive 40
+
+sound 8 DATA ZAP
+  algo STACK  tune C5  pitch_amount +40  pitch_decay 110ms
+  decay 160ms  vel_sens 80
+  op1 ratio 1  level 116
+  op2 ratio 2  level 70  decay 80ms
+  op3 ratio 3  level 40  decay 60ms
+  op4 ratio 1  level 30  decay 60ms
+  feedback 40
+  amp_level 100  level 96  pan -16  delay 54
+  macro1 tune 24
+  macro2 decay 40  pitch_decay 30
+  macro3 op2_level 40  feedback 30
+  macro4 delay 50
+
+# the main beat: a broken kick, the backbeat on 2 and 4, ghost hats between eighths
+pattern 1
+  1 x.....x...x...-.
+  2 ....X.......X...
+  3 ....o.......o...
+  4 x-x-x-x-x-x-x-x-
+  5 ..............x.
+  6 ...x.......x....
+  7 ..x..x....x..x..
+  8 ...............x
+  step 7 14 prob 60
+  step 8 16 cond 1:2
+  lock 6 4 tune C3
+  lock 6 12 tune G2
+  lock 8 16 pitch_decay 200ms
+
+# the answer: the kick doubles, the toms walk up, the zap moves
+pattern 2
+  1 x.....x...x.x...
+  2 ....X.......X...
+  3 ....o.......o..o
+  4 x-x-x-x-x-x-x-x-
+  5 ......x.......x.
+  6 ...x...x...x...x
+  7 ..x..x....x..x..
+  8 .......x........
+  step 3 16 prob 50
+  step 8 8 cond NOT_1ST
+  lock 6 4 tune C3
+  lock 6 8 tune D#3
+  lock 6 12 tune F3
+  lock 6 16 tune G3
+
+# the fill: a laser tom run down, a snare roll and the clap thrown into the delay
+pattern 3
+  1 x.....x...x.....
+  2 ....X.......X.xX
+  3 ....o.......X...
+  4 x-x-x-x-x-x.....
+  5 ..............x.
+  6 ........x.x.xxxx
+  7 ..x..x..........
+  8 ................
+  step 2 15 ratchet 2 1/2 vel 70
+  step 2 16 ratchet 4 1/4
+  lock 3 13 delay 90
+  lock 6 9 tune A3
+  lock 6 11 tune G3
+  lock 6 13 tune F3
+  lock 6 14 tune D#3
+  lock 6 15 tune C3
+  lock 6 16 tune G2
+
+song loop on
+  1x3 3 2x3 3

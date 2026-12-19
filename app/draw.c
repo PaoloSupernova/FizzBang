@@ -615,6 +615,8 @@ static void main_project(void)
             str_set(t, "SLOT ", 32);
             int_text(ui.target + 1, t + 5);
             text_right(232, y, &FONT_XS, t, C_HI);
+        } else if (a == ui.action && (a == PA_KIT || a == PA_DEMO) && fzb_kit(ui.target)) {
+            text_right(232, y, &FONT_XS, fzb_kit(ui.target)->name, C_HI);
         }
     }
     cv_text(6, 128, &FONT_T, ui.confirm != NPA ? "PRESS SAVE AGAIN TO CONFIRM" : "PRESS SAVE TO DO IT",

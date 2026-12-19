@@ -1,0 +1,188 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Hip hop: a thick, filtered kick, a cracking snare, a finger snap, gritty hats through a decimator, a long tuned
+# boom for the bass line, a wood block and a scratch. The demo lays back: heavy swing, ghost snares, late hats.
+kit DUSTY CORNER
+style hip hop
+tempo 90
+swing 62
+accent 24
+seed 9021
+
+master
+  delay_sync on  delay_div 1/8  delay_feedback 30  delay_tone -24  delay_level 80
+  reverb_size 40  reverb_damping 90  predelay 10ms  reverb_level 80
+  comp 52  comp_attack 70  comp_release 70  makeup 15
+  crush_rate 6  crush_bits 46  crush_mix 34
+
+sound 1 THUMP
+  algo STACK  tune A#1  pitch_amount +22  pitch_decay 46ms
+  decay 380ms  vel_sens 90  amp_level 112  level 114
+  op1 ratio 1  level 127  decay 3s
+  op2 ratio 1  level 50  decay 24ms
+  noise 34  colour lp:5kHz  noise_decay 12ms
+  filter lp  cutoff 900Hz  reso 20
+  drive_type soft  drive 30
+  macro1 tune 20
+  macro2 decay 40
+  macro3 cutoff 30
+  macro4 drive 40  noise 40
+
+sound 2 CRACK
+  algo 3_TO_1  tune G3  pitch_amount +8  pitch_decay 30ms
+  decay 200ms  vel_sens 120
+  op1 ratio 1  level 120
+  op2 ratio 1.41  level 50  decay 70ms
+  op3 ratio 3.5  level 32  decay 40ms
+  noise 108  colour lp:7kHz  noise_decay 230ms
+  filter hp  cutoff 140Hz
+  drive_type soft  drive 22
+  amp_level 108  level 110
+  reverb 18
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 colour 24
+  macro4 drive 40  reverb 30
+
+sound 3 SNAP
+  op1 fixed 2300Hz  level 70  decay 8ms
+  noise 120  colour hp:1500Hz  noise_attack 1ms  noise_decay 70ms
+  filter bp  cutoff 2200Hz  reso 50
+  amp_level 127  level 122  vel_sens 110  pan +10
+  reverb 34
+  macro1 cutoff 30  op1_freq 20
+  macro2 noise_decay 30
+  macro3 reso 40
+  macro4 reverb 50
+
+sound 4 DUST HAT
+  algo 2_PAIRS  decay 44ms  vel_sens 110
+  op1 fixed 480Hz  level 104
+  op2 fixed 1760Hz  level 104
+  op3 fixed 760Hz  level 100
+  op4 fixed 2410Hz  level 104
+  noise 78  colour hp:5kHz  noise_decay 40ms
+  filter bp  cutoff 7kHz  reso 20
+  drive_type decimate  drive 4
+  amp_level 116  level 104  pan -10
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 drive 40
+
+sound 5 OPEN DUST
+  algo 2_PAIRS  decay 320ms  vel_sens 100
+  op1 fixed 480Hz  level 104
+  op2 fixed 1760Hz  level 104
+  op3 fixed 760Hz  level 100
+  op4 fixed 2410Hz  level 104
+  noise 82  colour hp:5kHz  noise_decay 300ms
+  filter bp  cutoff 6500Hz  reso 24
+  drive_type decimate  drive 4
+  amp_level 110  level 98  pan -10
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 drive 40
+
+sound 6 LONG BOOM
+  algo STACK  tune C2  pitch_amount +7  pitch_decay 30ms
+  decay 1400ms  vel_sens 70  amp_level 104  level 104
+  op1 ratio 1  level 127
+  op2 ratio 1  level 26  decay 300ms
+  filter lp  cutoff 600Hz
+  drive_type soft  drive 40
+  macro1 tune 24
+  macro2 decay 30
+  macro3 op2_level 30  cutoff 24
+  macro4 drive 40
+
+sound 7 WOOD BLOCK
+  algo 2_PAIRS  tune E5  pitch_amount +3  pitch_decay 10ms
+  decay 70ms  vel_sens 110
+  op1 ratio 1  level 126  decay 200ms
+  op2 ratio 3.5  level 46  decay 14ms
+  filter bp  cutoff 1400Hz  reso 30
+  amp_level 122  level 100  pan +24
+  delay 24
+  macro1 tune 18
+  macro2 decay 40
+  macro3 op2_level 30
+  macro4 delay 50
+
+sound 8 SCRATCH
+  algo STACK  tune A3  pitch_amount -20  pitch_decay 140ms
+  attack 12ms  decay 180ms  vel_sens 100
+  op1 ratio 1  level 127
+  op2 ratio 2  level 80  decay 150ms
+  op3 ratio 0.5  level 50
+  noise 70  colour hp:1kHz  noise_attack 12ms  noise_decay 150ms
+  filter bp  cutoff 1800Hz  reso 46  filter_env +20  filter_decay 120ms
+  amp_level 124  level 96  pan -20
+  macro1 tune 24  pitch_amount 20
+  macro2 decay 36  noise_decay 36
+  macro3 cutoff 30
+  macro4 filter_env 30
+
+# the beat: kick and snare with ghost notes, the hats a little late, the boom following the kick in notes
+pattern 1
+  1 x.......x.x.....
+  2 ....X.......X...
+  3 ................
+  4 x.x.x.x.x.x.x.x.
+  5 ..............o.
+  6 x.......x.x.....
+  7 ................
+  8 ................
+  step 2 8 vel 40
+  step 2 15 vel 36 prob 60
+  step 1 16 vel 70 prob 40
+  step 4 3 micro 4
+  step 4 7 micro 4
+  step 4 11 micro 4
+  step 4 15 micro 4
+  lock 6 1 tune C2
+  lock 6 9 tune G1
+  lock 6 11 tune A#1
+
+# the answer: the snap doubles the backbeat, the block knocks, the boom walks
+pattern 2
+  1 x.......x.x...x.
+  2 ....X.......X...
+  3 ....o.......o...
+  4 x.x.x.x.x.x.x.x.
+  5 ......o.......o.
+  6 x.......x.x...x.
+  7 .......o..o.....
+  8 ................
+  step 2 8 vel 40
+  step 2 10 vel 34 prob 50
+  step 4 3 micro 4
+  step 4 7 micro 4
+  step 4 11 micro 4
+  step 4 15 micro 4
+  step 7 11 prob 70
+  lock 6 1 tune D#2
+  lock 6 9 tune C2
+  lock 6 11 tune A#1
+  lock 6 15 tune G1
+
+# the turn: the kick stops, the scratch cuts in, the snare rolls into the next bar
+pattern 3
+  1 x...............
+  2 ....X.......X.xx
+  3 ....o.......o...
+  4 x.x.x.x.x.x.x.x.
+  5 ................
+  6 x...............
+  7 .......o........
+  8 ..x...x..x.x....
+  step 2 15 vel 60
+  step 2 16 ratchet 3 1/3
+  lock 8 3 pitch_amount +20
+  lock 8 10 tune C4
+  lock 6 1 tune F1
+
+song loop on
+  1x3 2 1x3 3

@@ -11,6 +11,7 @@
 #include "fastmath.h"
 #include "engine/fzb_engine.h"
 #include "engine/fzb_seq.h"
+#include "engine/fzb_kits.h"
 
 #define FM1_RATE (24000000.0f / 544.0f)
 #define TICKS_PER_FRAME 544u                 /* plat_ticks24 (24 MHz) a frame: the FM-1's rate exactly */
@@ -32,28 +33,10 @@ static void data_message(const char *a, const char *b);
 #include "ui.c"
 #include "files.c"
 
-/* eight plain test voices for a slot never saved: the Init kit and the factory kits come in Phase 5 */
+/* NEW: the Init kit (kits/init.kit) on a project fzb_project_init made, its patterns empty */
 static void new_project_kit(fzb_project_t *p)
 {
-    int t;
-    for (t = 0; t < FZB_TRACKS; t++) {
-        fzb_sound_t *s = &p->kit[t];
-        fzb_sound_init(s);
-        s->p[FZB_P_TUNE] = (uint8_t)(33 + 5 * t);
-        s->p[FZB_P_PENV_AMT] = (uint8_t)(t < 2 ? 90 : 70);
-        s->p[FZB_P_AMP_DECAY] = (uint8_t)(t < 2 ? 85 : 60);
-        s->p[FZB_P_OP1 + FZB_OPF_COUNT + FZB_OPF_LEVEL] = 60;
-        s->p[FZB_P_OP1 + FZB_OPF_COUNT + FZB_OPF_COARSE] = (uint8_t)(7 + t);
-        s->p[FZB_P_OP1 + FZB_OPF_COUNT + FZB_OPF_DECAY] = 50;
-        s->p[FZB_P_ALGO] = 0;
-        if (t >= 2) {
-            s->p[FZB_P_NOISE_LEVEL] = (uint8_t)(t >= 3 && t <= 4 ? 100 : 50);
-            s->p[FZB_P_NOISE_COLOUR] = 100;
-            s->p[FZB_P_NOISE_DECAY] = (uint8_t)(t == 4 ? 80 : 45);
-        }
-        if (t == 3 || t == 4)
-            s->p[FZB_P_CHOKE] = 1;
-    }
+    fzb_kit_load(FZB_KIT_INIT, p);
 }
 
 static void project_to_engine(void)          /* the open project's kit, master and tempo into the engine */
@@ -322,6 +305,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     (void)b, (void)c, (void)d;
     if (!strcmp(cmd, "fzb_groove")) {         /* fzb_groove N: the test pattern N, an edit */
         host_groove((uint32_t)atoi(a));
+    } else if (!strcmp(cmd, "fzb_new")) {     /* fzb_new: NEW (the Init kit, empty patterns), counted as saved: a */
+        data_new();                           /* blank start for scripts that test the panel, not the demos */
+        dt.dirty = 0;
+        dt.auto_edits = dt.edits;
+        project_to_engine();
     } else if (!strcmp(cmd, "fzb_open")) {    /* fzb_open S: slot S (0 to 2), as PROJECT's LOAD with nothing unsaved */
         (void)data_open_slot((uint32_t)atoi(a), 0);
         project_to_engine();
@@ -429,6 +417,10 @@ int app_expect(const char *what, int *got)
         *got = set_dirty;
     else if (!strcmp(what, "received"))       /* project files a computer sent, taken whole */
         *got = (int)fl.received;
+    else if (!strcmp(what, "sname0"))         /* the selected track's sound name, its first letter */
+        *got = (unsigned char)proj.sound_name[ui.track][0];
+    else if (!strcmp(what, "lib"))            /* the library entry the selected track loaded last (255: none) */
+        *got = ui.lib[ui.track];
     else if (!strcmp(what, "file_ok"))        /* the last fzb_same: 1 the same, 0 not */
         *got = host_file_ok;
     else if (!strcmp(what, "file_put"))       /* the last fzb_put: 0 taken, -1 refused */

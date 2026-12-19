@@ -12,6 +12,9 @@
 #   make companion-test   the projects as files, through fm1-base's companion services on the simulator
 #   make wasm-golden      the golden hashes with the engine as WebAssembly (Emscripten and Node)
 #   make emu-test         the browser emulator in headless Chrome (Emscripten, Node, Playwright)
+#   make kits       the factory kits from kits/*.kit into app/engine/fzb_kits_data.h (make test checks it)
+#   make kit-audit  each factory sound measured, each demo's loudness (numpy)
+#   make kit-wavs   each demo song as a WAV in build/kits
 #   make shots      the manual's screen pictures and diagrams, and docs/img/screen.png
 #   make site       a preview of the site in build/site (Emscripten)
 CC ?= cc
@@ -22,7 +25,7 @@ CFLAGS_COMMON := -std=c99 -ffp-contract=off -Wall -Wextra -Wpedantic -Wdouble-pr
 CFLAGS ?= -O2
 ENGINE_STRICT := -Werror -Wconversion -Wno-sign-conversion
 
-TESTS := engine_test seq_test format_test scratch_test store_test fuzz_format
+TESTS := engine_test seq_test format_test scratch_test store_test kits_test fuzz_format
 all: $(OUT)/fzb_render $(OUT)/fzb_tool $(addprefix $(OUT)/,$(TESTS))
 
 $(OUT)/engine.a: $(ENGINE) app/engine/*.h | $(OUT)
@@ -55,11 +58,13 @@ $(OUT):
 FUZZ ?= 20000
 FUZZ_SECS ?= 300
 test: all
+	python3 tools/gen_kits.py --check
 	$(OUT)/engine_test
 	$(OUT)/seq_test
 	$(OUT)/format_test
 	$(OUT)/scratch_test
 	$(OUT)/store_test
+	$(OUT)/kits_test
 	$(OUT)/fuzz_format $(FUZZ)
 	$(OUT)/fzb_render --check tests/golden/engine.txt
 
@@ -67,7 +72,7 @@ golden: $(OUT)/fzb_render
 	$(OUT)/fzb_render --write tests/golden/engine.txt
 
 # the app in fm1-base's host simulator: its scripts, then a long run of random input (tests/monkey.py)
-SIM_SCRIPTS := smoke data ui files backup
+SIM_SCRIPTS := smoke data ui files backup kits
 SIM_RUN = mkdir -p build/sim && python3 tests/monkey.py build/sim/monkey.txt && \
 	python3 tests/make_files.py $(OUT)/fzb_tool build/sim && \
 	for s in $(SIM_SCRIPTS); do app/build/host/fizzbang_host app/tests/$$s.txt build/sim || exit 1; done && \
@@ -117,6 +122,16 @@ site:
 	./build.sh --web
 	python3 tools/site.py build/site
 
+# the factory kits: kits/*.kit into app/engine/fzb_kits_data.h; each sound measured; each demo rendered as a WAV
+kits:
+	python3 tools/gen_kits.py
+kit-audit: $(OUT)/fzb_tool
+	python3 tools/kit_audit.py $(OUT)/fzb_tool
+	python3 tools/kit_audit.py $(OUT)/fzb_tool --demos
+kit-wavs: $(OUT)/fzb_tool
+	mkdir -p build/kits
+	for k in 1 2 3 4 5 6 7 8; do $(OUT)/fzb_tool kit-demo $$k song build/kits/demo$$k.wav || exit 1; done
+
 # a libFuzzer build of the loader fuzzer (clang with its sanitiser runtimes), for CI or a longer local run
 libfuzz:
 	mkdir -p build/libfuzz/corpus
@@ -137,4 +152,4 @@ sanitize:
 clean:
 	rm -rf build
 
-.PHONY: shots site companion-test emu-test wasm-golden all test golden wav sanitize libfuzz sim sim-sanitize clean
+.PHONY: kits kit-audit kit-wavs shots site companion-test emu-test wasm-golden all test golden wav sanitize libfuzz sim sim-sanitize clean

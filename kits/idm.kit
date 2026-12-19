@@ -1,0 +1,180 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# IDM and glitch: a short pulse of a kick, a glassy snare, a pure blip, a micro click, a fizz, an FM buzz, a grain
+# of filtered noise and a bent bell. The demo shows the sequencer at its busiest: tracks of 16, 12, 10, 7 and 5
+# steps drifting against each other, ratchets in thirds and sixths, chances, A:B conditions and melodies of locks.
+kit SPLINTER CODE
+style IDM and glitch
+tempo 112
+swing 50
+accent 26
+seed 3141
+
+master
+  delay_sync on  delay_div 1/16T  delay_feedback 58  delay_tone 10  pingpong on  delay_level 90
+  reverb_size 36  reverb_damping 40  predelay 4ms  reverb_level 80
+  comp 40  comp_attack 20  comp_release 30  makeup 43
+  crush_rate 30  crush_bits 62  crush_mix 36
+
+sound 1 PULSE KICK
+  algo STACK  tune C2  pitch_amount +44  pitch_decay 14ms
+  decay 170ms  vel_sens 90  amp_level 114  level 114
+  op1 ratio 1  level 127  decay 3s
+  op2 ratio 4  level 40  decay 4ms
+  noise 50  colour hp:6kHz  noise_decay 3ms
+  drive_type hard  drive 20
+  macro1 tune 24
+  macro2 decay 40
+  macro3 op2_level 30  drive 30
+  macro4 pitch_decay 30  pitch_amount 16
+
+sound 2 GLASS SNARE
+  algo BRANCH  tune E4  pitch_amount +12  pitch_decay 10ms
+  decay 110ms  vel_sens 110
+  op1 ratio 1  level 116
+  op2 ratio 7  level 54  decay 30ms
+  op3 ratio 3.5  level 60  decay 50ms
+  op4 ratio 1.41  level 40  decay 40ms
+  noise 96  colour hp:4kHz  noise_decay 100ms
+  amp_level 104  level 104  pan +6
+  delay 20
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 op2_level 30  op3_level 30
+  macro4 delay 50
+
+sound 3 BLIP
+  algo STACK  tune C5  decay 70ms  vel_sens 100
+  op1 ratio 1  level 127
+  op2 ratio 2  level 20  decay 20ms
+  amp_level 102  level 92  pan -18
+  delay 50
+  macro1 tune 24
+  macro2 decay 40
+  macro3 op2_level 40
+  macro4 delay 50
+
+sound 4 CLICK
+  op1 fixed 6kHz  level 80  decay 3ms
+  noise 110  colour hp:4kHz  noise_decay 6ms
+  decay 8ms  vel_sens 110
+  amp_level 116  level 104  pan +22
+  choke 1
+  macro1 op1_freq 20  colour 20
+  macro2 decay 30  noise_decay 30
+  macro3 colour 20
+  macro4 op1_level 30
+
+sound 5 FIZZ
+  op1 level 0
+  noise 127  colour hp:3kHz  noise_attack 20ms  noise_decay 260ms
+  filter bp  cutoff 6kHz  reso 30  filter_env -20  filter_decay 200ms
+  drive_type decimate  drive 10
+  amp_level 127  level 116  vel_sens 100  pan -22
+  choke 1
+  macro1 cutoff 30
+  macro2 noise_decay 30
+  macro3 filter_env 30
+  macro4 drive 40
+
+sound 6 BUZZ
+  algo STACK  tune C3  decay 130ms  vel_sens 100
+  op1 ratio 1  level 110
+  op2 ratio 1  level 90  decay 100ms
+  op3 ratio 2  level 70  decay 80ms
+  op4 ratio 1  level 70  decay 80ms
+  feedback 90
+  filter lp  cutoff 2500Hz  reso 40  filter_env +16  filter_decay 60ms
+  amp_level 96  level 90
+  macro1 tune 24
+  macro2 decay 40
+  macro3 cutoff 30  feedback 20
+  macro4 op2_level 30  op3_level 30
+
+sound 7 GRAIN
+  op1 level 0
+  noise 124  colour hp:500Hz  noise_decay 30ms
+  filter bp  cutoff 2kHz  reso 70  filter_env +24  filter_decay 25ms
+  amp_level 112  level 98  vel_sens 110  pan +18
+  delay 40
+  macro1 cutoff 30
+  macro2 noise_decay 30
+  macro3 reso 30  filter_env 20
+  macro4 delay 50
+
+sound 8 BENT BELL
+  algo 2_PAIRS  tune G4  pitch_amount -5  pitch_decay 300ms
+  decay 600ms  vel_sens 100
+  op1 ratio 1  level 116  decay 2s
+  op2 ratio 3.5  level 60  decay 300ms
+  op3 ratio 2.76  level 90  decay 1s
+  op4 ratio 1.41  level 46  decay 200ms
+  amp_level 96  level 88  pan -6
+  delay 60  reverb 36
+  macro1 tune 18  pitch_amount 16
+  macro2 decay 30
+  macro3 op2_level 30  op4_level 30
+  macro4 delay 40
+
+# the drift: five track lengths against 16; the blip's melody comes round every 7 steps, the buzz's every 10
+pattern 1
+  1 x.....x..x......
+  2 ....x.......x...
+  3 x..x.x.
+  4 xxx.xx.xxx.x
+  5 ......x.........
+  6 x..x...x..
+  7 x..xx
+  8 x...............
+  track 3 len 7
+  track 4 len 12
+  track 6 len 10
+  track 7 len 5
+  step 1 10 prob 60
+  step 2 13 ratchet 3 1/6
+  step 4 2 prob 60
+  step 4 5 ratchet 2 1/3
+  step 4 9 prob 40
+  step 7 4 ratchet 4 1/6
+  step 8 1 cond 1:4
+  lock 3 1 tune C5
+  lock 3 4 tune D#5
+  lock 3 6 tune G5
+  lock 6 1 tune C3
+  lock 6 4 tune D#3
+  lock 6 8 tune G2
+  lock 7 1 cutoff 3kHz
+  lock 7 4 cutoff 1200Hz
+  lock 7 5 cutoff 5kHz
+
+# the fracture: the kick stutters, the snare splinters, the bell answers itself through the delay
+pattern 2
+  1 x..x..x..x.x....
+  2 ....x..x....x...
+  3 x..x.x.
+  4 xxx.xx.xxx.x
+  5 ..x.......x.....
+  6 x..x...x..
+  7 x..xx
+  8 x.......x.......
+  track 3 len 7
+  track 4 len 12
+  track 6 len 10
+  track 7 len 5
+  step 1 4 ratchet 3 1/3 vel 80
+  step 1 10 prob 50
+  step 2 8 ratchet 4 1/8 vel 70
+  step 2 13 cond 2:3
+  step 4 5 ratchet 2 1/3
+  step 7 4 ratchet 4 1/6
+  step 8 9 cond 1:2
+  lock 3 1 tune C5
+  lock 3 4 tune A#4
+  lock 3 6 tune F5
+  lock 6 1 tune C3
+  lock 6 4 tune F3
+  lock 6 8 tune G2
+  lock 8 9 tune D5
+  lock 2 8 decay 40ms
+
+song loop on
+  1x4 2x2 1x2 2x2

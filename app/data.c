@@ -198,20 +198,24 @@ static void slot_load(uint32_t s)
 {
     uint32_t i;
     int n;
+    int never;
     fzb_project_init(&proj);
     dt.stamp = 0;
     n = plat_store_load(SLOT_OBJ(s, 0u), fzb_io_buf, sizeof fzb_io_buf);
+    never = n <= 0;
     if (n > 0 && fzb_load_object_project(&proj, fzb_io_buf, (uint32_t)n) == FZB_FMT_OK)
         dt.stamp = fzb_object_stamp(fzb_io_buf, (uint32_t)n);
-    else if (n <= 0)
-        new_project_kit(&proj);                             /* a slot never saved */
+    else if (never)
+        new_project_kit(&proj);
     for (i = 0; i < FZB_PATTERNS; i++) {
         n = plat_store_load(SLOT_OBJ(s, 1u + i), fzb_io_buf, sizeof fzb_io_buf);
         if (n > 0)
             (void)fzb_load_object_pattern(&proj.pattern[i], fzb_io_buf, (uint32_t)n);
     }
     for (i = 0; i < FZB_SLOT_OBJS; i++)
-        dt.crc[i] = encoded_crc(i);
+        dt.crc[i] = encoded_crc(i);                         /* (what the flash holds: missing objects are empty) */
+    if (never && s + 1u < fzb_kit_count())
+        fzb_kit_demo(s + 1u, &proj);                        /* a slot never saved opens a demo, as if just loaded */
     dt.slot = (uint8_t)s;
     dt.dirty = 0;
     dt.auto_edits = dt.edits;
@@ -444,6 +448,12 @@ void data_new(void)                                         /* NEW: a fresh proj
 {
     fzb_project_init(&proj);
     new_project_kit(&proj);
+    data_touch();
+}
+
+void data_demo(uint32_t k)                                  /* LOAD DEMO: kit k's demo in the open slot, unsaved */
+{
+    fzb_kit_demo(k, &proj);
     data_touch();
 }
 

@@ -75,16 +75,21 @@ The main area of each page:
 - **PROJECT**: the name with the letter under change underlined, the slot, saved or unsaved, the clipboard, and the actions.
 - **SETTINGS**: the groups, and the chosen group's settings.
 
-The PRESET encoder on the SOUND page browses the sound library: each detent loads the next entry into the selected track. In Phase 3 the library holds the Init sound; the factory sounds join it in Phase 5.
+The PRESET encoder on the SOUND page browses the sound library: each detent loads the next entry into the selected track, and a fast turn skips ahead (the encoders' speed-up). The library holds the plain INIT sound and the 72 sounds of the nine kits, kit by kit, the Init kit's first (`docs/KITS.md`). LOAD KIT, LOAD DEMO and NEW set each track's place in it, so PRESET goes on from the sound the track has.
 
 ## PROJECT actions
+
+The second field, the action's target, is a slot for SAVE AS and LOAD, a kit for LOAD KIT (INIT first), and a factory kit for LOAD DEMO. A slot never saved opens a demo: slot 1 the first factory kit's, slot 2 the second's, slot 3 the third's.
+
 
 | Action | What SAVE does | Second press needed |
 | --- | --- | --- |
 | SAVE | saves the project to its slot | no |
 | SAVE AS | saves the whole project to the chosen slot, which becomes the open one | when the slot is another |
 | LOAD | opens the chosen slot | with unsaved changes (they are dropped) |
-| NEW | an empty project in the open slot, unsaved | yes |
+| NEW | an empty project with the Init kit in the open slot, unsaved | yes |
+| LOAD KIT | the chosen kit's sounds, their names and its master effects; the patterns stay | yes |
+| LOAD DEMO | the chosen kit's demo in the open slot, unsaved | yes |
 | REVERT | the open slot's last save; unsaved changes dropped | with unsaved changes |
 | COPY PATTERN, COPY TRACK, COPY SOUND | to the clipboard | no |
 | PASTE PATTERN, PASTE TRACK, PASTE SOUND | from the clipboard, onto the pattern playing or the selected track | yes |

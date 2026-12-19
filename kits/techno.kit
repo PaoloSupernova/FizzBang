@@ -1,0 +1,180 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Techno: a short, driven kick with a hard click, a reverb-soaked rumble under it, an iron rimshot snare, pin and
+# shimmer hats, an anvil and a ride. The demo runs a straight four with the anvil on a 12-step loop against it.
+kit IRON FLOOR
+style techno
+tempo 132
+swing 50
+accent 18
+seed 5233
+
+master
+  delay_sync on  delay_div 1/16D  delay_feedback 38  delay_tone -20  pingpong on  delay_level 80
+  reverb_size 78  reverb_damping 82  predelay 20ms  reverb_level 96
+  comp 44  comp_attack 52  comp_release 50  makeup 0
+
+sound 1 STEEL KICK
+  algo STACK  tune A1  pitch_amount +30  pitch_decay 28ms
+  decay 360ms  vel_sens 70  amp_level 110  level 112
+  op1 ratio 1  level 127  decay 3s
+  op2 ratio 7  level 36  decay 6ms
+  noise 38  colour hp:4kHz  noise_decay 5ms
+  drive_type soft  drive 34
+  macro1 tune 20
+  macro2 decay 40
+  macro3 drive 40  op2_level 30
+  macro4 pitch_amount 16  pitch_decay 24
+
+sound 2 IRON SNARE
+  algo 3_TO_1  tune C4  pitch_amount +5  pitch_decay 14ms
+  decay 90ms  vel_sens 110
+  op1 ratio 1  level 116
+  op2 ratio 5.4  level 40  decay 24ms
+  op3 ratio 1.73  level 30  decay 30ms
+  noise 100  colour hp:3kHz  noise_decay 110ms
+  filter hp  cutoff 280Hz
+  reverb 36
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 colour 26  cutoff 20
+  macro4 reverb 50  op2_level 30
+
+sound 3 WIDE CLAP
+  op1 level 0
+  noise 127  colour hp:800Hz  noise_attack 1ms  noise_decay 210ms
+  filter bp  cutoff 1500Hz  reso 40
+  amp_level 127  level 118  vel_sens 100
+  reverb 60  pan -8
+  macro1 cutoff 30
+  macro2 noise_decay 30
+  macro3 reso 40
+  macro4 reverb 50
+
+sound 4 PIN HAT
+  algo 2_PAIRS  decay 26ms  vel_sens 100
+  op1 fixed 640Hz  level 114
+  op2 fixed 2210Hz  level 116
+  op3 fixed 950Hz  level 110
+  op4 fixed 3120Hz  level 116
+  noise 70  colour hp:7kHz  noise_decay 22ms
+  filter bp  cutoff 10kHz  reso 28
+  amp_level 122  level 108  pan +10
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 24  op4_level 24
+
+sound 5 SHIMMER HAT
+  algo 2_PAIRS  decay 240ms  vel_sens 96
+  op1 fixed 640Hz  level 114
+  op2 fixed 2210Hz  level 116
+  op3 fixed 950Hz  level 110
+  op4 fixed 3120Hz  level 116
+  noise 76  colour hp:7kHz  noise_decay 220ms
+  filter bp  cutoff 9500Hz  reso 34
+  drive_type fold  drive 14
+  amp_level 112  level 98  pan +10
+  choke 1  reverb 20
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 drive 40  reverb 30
+
+sound 6 RUMBLE
+  algo STACK  tune A1  pitch_amount +7  pitch_decay 40ms
+  decay 900ms  attack 4ms  vel_sens 90  amp_level 92  level 88
+  op1 ratio 1  level 127
+  op2 ratio 1  level 50  decay 200ms
+  filter lp  cutoff 260Hz  reso 30
+  drive_type soft  drive 50
+  reverb 100
+  macro1 tune 16
+  macro2 decay 30
+  macro3 cutoff 30
+  macro4 drive 40  reverb 30
+
+sound 7 ANVIL
+  algo 2_PAIRS  tune A4  decay 130ms  vel_sens 100
+  op1 ratio 1  level 120  decay 400ms
+  op2 ratio 5.4  level 70  decay 60ms
+  op3 ratio 2.76  level 100  decay 300ms
+  op4 ratio 1.41  level 60  decay 50ms
+  filter hp  cutoff 500Hz
+  amp_level 110  level 100  pan -18
+  delay 30
+  macro1 tune 18
+  macro2 decay 40
+  macro3 op2_level 30  op4_level 30
+  macro4 delay 50
+
+sound 8 STEEL RIDE
+  algo 2_PAIRS  decay 700ms  vel_sens 100
+  op1 fixed 700Hz  level 120  decay 2s
+  op2 fixed 1810Hz  level 100  decay 600ms
+  op3 fixed 1130Hz  level 104  decay 2s
+  op4 fixed 3470Hz  level 104  decay 500ms
+  noise 50  colour hp:8kHz  noise_decay 500ms
+  filter bp  cutoff 7kHz  reso 22
+  amp_level 113  level 92  pan +20
+  macro1 op1_freq 14  op3_freq 14
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 30  op4_level 30
+
+# the floor: four kicks, the rumble pushing each offbeat, an open hat between them
+pattern 1
+  1 x...x...x...x...
+  2 ................
+  3 ....o.......o...
+  4 xxoxxxoxxxoxxxox
+  5 ..x...x...x...x.
+  6 ..-o..-o..-o..-o
+  7 x..x..x..x..
+  8 ................
+  track 7 len 12
+  step 3 13 cond 2:4
+  step 4 16 ratchet 2 1/2 prob 40
+  lock 7 4 tune G4
+  lock 7 10 tune C5
+
+# up a gear: the iron snare on 2 and 4, a ride over the top, the clap on alternate bars
+pattern 2
+  1 x...x...x...x...
+  2 ....x.......x...
+  3 ....o.......o...
+  4 xxoxxxoxxxoxxxox
+  5 ..x...x...x...x.
+  6 ..-o..-o..-o..-o
+  7 x..x..x..x..
+  8 x.o.x.o.x.o.x.o.
+  track 7 len 12
+  step 3 5 cond 1:2
+  step 3 13 cond 2:2
+  step 2 16 prob 30 vel 60
+  step 4 8 ratchet 3 1/3 prob 50
+  lock 7 4 tune G4
+  lock 7 10 tune C5
+
+# the break: the kick drops out, the rumble swells, the hats roll in
+pattern 3
+  1 ............x...
+  2 ................
+  3 ............X...
+  4 x.x.x.x.xxxxxxxx
+  5 ..x...x...x.....
+  6 x...x...x...x...
+  7 x..x..x..x..
+  8 x.......x.......
+  track 7 len 12
+  step 4 13 ratchet 2 1/2
+  step 4 14 ratchet 3 1/3
+  step 4 15 ratchet 4 1/4
+  step 4 16 ratchet 4 1/8
+  lock 6 1 cutoff 160Hz
+  lock 6 5 cutoff 220Hz
+  lock 6 9 cutoff 320Hz
+  lock 6 13 cutoff 500Hz
+
+song loop on
+  1x4 2x4 3 2x3

@@ -5,8 +5,8 @@ noise, a filter and drive, and the sequencer holds 16 patterns of up to 64 steps
 chance, ratchets and a song mode. A delay, a reverb, a compressor and a bitcrush sit on the master output. FizzBang
 makes all of its sound from synthesis, with no samples, and it is free software under the GPL-3.0.
 
-This manual is a draft. The factory kits arrive in a later version; for now, a new project
-opens with eight plain test voices.
+This manual is a draft. FizzBang comes with eight kits, each with a demo, and a plain Init kit to build from
+(section 5).
 
 ![FizzBang's PATTERN page while it plays: eight tracks of 16 steps, the playhead framed in white, the pattern, tempo and swing at the foot](img/pattern.png "The PATTERN page")
 
@@ -18,12 +18,13 @@ opens with eight plain test voices.
 2. The panel
 3. The screen
 4. A first beat
-5. The pages
-6. Saving
-7. Projects on a computer
-8. MIDI and audio
-9. The emulator
-10. Troubleshooting
+5. The kits and demos
+6. The pages
+7. Saving
+8. Projects on a computer
+9. MIDI and audio
+10. The emulator
+11. Troubleshooting
 
 ---
 
@@ -32,7 +33,7 @@ opens with eight plain test voices.
 ### In the browser
 
 The emulator on this site runs the same code as the FM-1, with sound. Play it with a mouse, a touch screen or your
-computer's keyboard (section 9). Nothing you do there touches an FM-1.
+computer's keyboard (section 10). Nothing you do there touches an FM-1.
 
 ### On an FM-1
 
@@ -55,7 +56,7 @@ SysEx: allow it. Before it writes anything, the page asks you to confirm each po
 ### Going back
 
 The Install page's last section, "Back to the stock firmware", writes M-VAVE's own firmware back over the same cable.
-Projects saved in FizzBang may not survive it, so back them up first (section 7). If an FM-1 no longer boots, hold
+Projects saved in FizzBang may not survive it, so back them up first (section 8). If an FM-1 no longer boots, hold
 REC as you switch it on: FizzBang's base, fm1-base, opens the chip's download mode for the recovery tools. The
 Recovery page lists each route, from a reinstall to a USB key dongle.
 
@@ -104,7 +105,7 @@ The screen has three parts.
 - **The head**: the selected track's colour and number, the page's name, the tempo, the pattern playing (P1 to P16),
   the transport, and these marks: a red square while REC is armed, KEYS while play mode is on, and a small square while
   the project has changes not yet saved. After an action, a message takes the head for a moment.
-- **The middle**: the page itself (section 5).
+- **The middle**: the page itself (section 6).
 - **The foot**: the seven fields of the knobs, in the knobs' order. A field set by a step lock shows in amber.
 
 Each track keeps its own colour: red, orange, yellow, lime, green, teal, sky blue and blue.
@@ -118,6 +119,9 @@ screen's short forms come out in full: TRK LEN as "track length", for example.
 ---
 
 ## 4. A first beat
+
+A new FM-1 opens a demo in each slot: press PLAY to hear the first. To program your own, open an empty project with
+the Init kit: press ARP, turn SELECT to NEW, and press SAVE twice. After that:
 
 1. Press HOME for the PATTERN page.
 2. Press black key 1 to select track 1, and tap white keys 1, 5, 9 and 13.
@@ -152,7 +156,37 @@ step keys to chain patterns. The SONG page plays rows of patterns in order.
 
 ---
 
-## 5. The pages
+## 5. The kits and demos
+
+| Kit | Style | Tempo | Its sounds, tracks 1 to 8 |
+| --- | --- | --- | --- |
+| INIT | a plain start | 120 | KICK, SNARE, CLAP, CLOSED HAT, OPEN HAT, LOW TOM, HIGH TOM, RIM |
+| NEON SIGNAL | electro | 127 | SUB DROP, ZAP SNARE, STATIC CLAP, TICK HAT, SIZZLE HAT, LASER TOM, CHROME BELL, DATA ZAP |
+| IRON FLOOR | techno | 132 | STEEL KICK, IRON SNARE, WIDE CLAP, PIN HAT, SHIMMER HAT, RUMBLE, ANVIL, STEEL RIDE |
+| SUNDAY CELLAR | house | 124 | WARM KICK, SOFT SNARE, ROOM CLAP, SILK HAT, AIR HAT, LOW CONGA, HIGH CONGA, SHAKER |
+| DUSTY CORNER | hip hop | 90 | THUMP, CRACK, SNAP, DUST HAT, OPEN DUST, LONG BOOM, WOOD BLOCK, SCRATCH |
+| RUST FOUNDRY | industrial | 126 | HAMMER, SHEET METAL, STEAM, SPARK, GRINDER, CHAIN, IRON PIPE, SIREN |
+| TIDAL BREAK | drum and bass | 174 | TIGHT KICK, RIFLE SNARE, GHOST SNARE, STEEL HAT, RIDE, SUB WAVE, TAMBOURINE, DUB STAB |
+| SPLINTER CODE | IDM and glitch | 112 | PULSE KICK, GLASS SNARE, BLIP, CLICK, FIZZ, BUZZ, GRAIN, BENT BELL |
+| NIGHT SHUFFLE | UK garage | 132 | ROUND KICK, SNAP SNARE, VELVET CLAP, SHUFFLE HAT, SPLASH HAT, BUMP BASS, STICK, ORGAN STAB |
+
+Each kit keeps one layout: a kick on track 1, a snare on 2, a clap or a second snare on 3, a closed hat on 4, an open
+hat or a ride on 5 (the hats cut each other off), something low on 6, something high on 7, and a rim, a percussion, a
+stab or an effect on 8. A pattern made with one kit works under another, and the default MIDI notes fit each one.
+Each sound's macros follow one plan: 1 pitch, 2 decay, 3 tone, 4 character (drive, noise, click or a send).
+
+Each kit but the Init kit has a demo: two or three patterns and a song that loops, 17 to 25 seconds once
+through. Each demo shows off a different part of the sequencer: polymeters in IDM and glitch, per-track swing in UK
+garage, bass lines from step locks in hip hop and drum and bass.
+
+- **A slot never saved** opens a demo: slot 1 NEON SIGNAL, slot 2 IRON FLOOR, slot 3 SUNDAY CELLAR. It stays a demo
+  until you save over it.
+- **LOAD DEMO** (PROJECT page) opens a kit's demo in the open slot, unsaved: SAVE keeps it there.
+- **LOAD KIT** (PROJECT page) puts a kit's sounds and master effects under the patterns you have.
+- **PRESET** (SOUND page) loads one sound into the selected track: the plain INIT sound first, and after it each kit's eight
+  in the order above. A slow turn moves a sound at a time; a fast one skips ahead.
+
+## 6. The pages
 
 ### PATTERN
 
@@ -187,7 +221,7 @@ The selected track's sound: its name, its algorithm and its four macros.
 | --- | --- | --- |
 | TUNE | SELECT | The pitch, in semitones, shown as a note. |
 | ALGO | ALGORITHM | How the four operators connect (the FM page draws it). |
-| SOUND | PRESETS | Loads a sound from the library into the track. |
+| SOUND | PRESETS | Loads a sound from the library into the track: INIT and the kits' 72 (section 5). |
 | MACRO 1 to 4 | KNOB1 to KNOB4 | The four macros (the MACROS page sets what each moves). |
 
 ### FM
@@ -280,7 +314,9 @@ the name.
 | SAVE | Saves the project to its slot. | No |
 | SAVE AS | Saves the whole project to the chosen slot, which becomes the open one. | When the slot is another |
 | LOAD | Opens the chosen slot. | With unsaved changes (they go) |
-| NEW | An empty project in the open slot, unsaved. | Yes |
+| NEW | An empty project with the Init kit in the open slot, unsaved. | Yes |
+| LOAD KIT | The chosen kit's sounds and master effects; the patterns stay. | Yes |
+| LOAD DEMO | The chosen kit's demo in the open slot, unsaved. | Yes |
 | REVERT | The slot's last save; unsaved changes go. | With unsaved changes |
 | COPY PATTERN, COPY TRACK, COPY SOUND | Copies to the clipboard. | No |
 | PASTE PATTERN, PASTE TRACK, PASTE SOUND | Pastes onto the pattern playing or the selected track. | Yes |
@@ -307,10 +343,10 @@ Settings save themselves two seconds after your last change.
 
 ---
 
-## 6. Saving
+## 7. Saving
 
 FizzBang keeps three projects, one in each slot. The open project lives in memory; SAVE writes it to its slot, and
-the SAVE button stays lit while changes wait to be saved.
+the SAVE button stays lit while changes wait to be saved. A slot never saved opens a demo (section 5).
 
 **Autosave.** With AUTOSAVE on, five seconds after your last change, and only while the sequencer is stopped,
 FizzBang copies the open project to a scratch area of the flash. The slot keeps its last save. If the power fails,
@@ -321,7 +357,7 @@ halfway, the next power-on finishes the save, and the head says SAVE FINISHED.
 
 ---
 
-## 7. Projects on a computer
+## 8. Projects on a computer
 
 Each slot's last save is a file, `project1.fzb` to `project3.fzb`. The site's **Projects** page connects to an FM-1
 running FizzBang over USB, in Chrome or Edge, and lists them: download one to keep it, replace one with a file, or
@@ -340,7 +376,7 @@ file, and puts it all back. A restore replaces all of it, so the FM-1 asks first
 
 ---
 
-## 8. MIDI and audio
+## 9. MIDI and audio
 
 FizzBang sends and receives MIDI over USB, and receives clock on the TRS MIDI input.
 
@@ -354,7 +390,7 @@ FizzBang sends and receives MIDI over USB, and receives clock on the TRS MIDI in
 
 ---
 
-## 9. The emulator
+## 10. The emulator
 
 The emulator runs FizzBang in the browser. Press Switch on, and play it with the mouse, a touch screen or the
 keyboard. It keeps what you save in this browser.
@@ -388,7 +424,7 @@ Below the panel:
 
 ---
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 | Problem | What to do |
 | --- | --- |

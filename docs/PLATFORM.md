@@ -76,8 +76,10 @@ fm1-base's template, its release workflow and the Firmware Hub's shared builder 
         engine/      the sound engine, sequencer and project format (docs/ENGINE.md, SEQUENCER.md, FORMAT.md)
       host/          offline renderer and test scenes
       tests/         unit tests and golden hashes
-      tools/         site.py (the site), draw_panel.py (the manual's diagrams)
-      docs/  kits/  .github/workflows/  (kits and CI arrive in later phases)
+      kits/          the factory kits as readable text (kits/README.md); tools/gen_kits.py makes app/engine/fzb_kits_data.h
+      tools/         site.py (the site), draw_panel.py (the manual's diagrams), gen_kits.py, kit_audit.py and
+                     kit_review.py (the kits)
+      docs/  .github/workflows/  (CI arrives in Phase 7)
       build.sh       base/tools/build.py app "$@"
       Makefile       host builds and tests (docs/TESTING.md)
       CLAUDE.md  LICENSE  THIRD_PARTY.md  README.md  firmware.json (written by the build)

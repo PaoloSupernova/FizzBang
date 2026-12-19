@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# the order the kits load in: the Init kit first (kit 0)
+init.kit
+electro.kit
+techno.kit
+house.kit
+hiphop.kit
+industrial.kit
+dnb.kit
+idm.kit
+garage.kit

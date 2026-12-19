@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# House: a round, warm kick, a soft snare, a clap with a room behind it, silky hats, two congas and a shaker.
+# The demo swings: the open hat on each offbeat, congas answering each other, the shaker leaning on its accents.
+kit SUNDAY CELLAR
+style house
+tempo 124
+swing 56
+accent 20
+seed 2417
+
+master
+  delay_sync on  delay_div 1/4D  delay_feedback 34  delay_tone -16  pingpong on  delay_level 84
+  reverb_size 58  reverb_damping 70  predelay 16ms  reverb_level 92
+  comp 30  comp_attack 60  comp_release 64  makeup 26
+
+sound 1 WARM KICK
+  algo STACK  tune G1  pitch_amount +26  pitch_decay 40ms
+  decay 420ms  vel_sens 80  amp_level 110  level 112
+  op1 ratio 1  level 127  decay 3s
+  op2 ratio 1  level 40  decay 20ms
+  noise 20  colour hp:2kHz  noise_decay 6ms
+  filter lp  cutoff 2kHz
+  drive_type soft  drive 10
+  macro1 tune 20
+  macro2 decay 40
+  macro3 cutoff 30  op2_level 20
+  macro4 pitch_amount 16  drive 30
+
+sound 2 SOFT SNARE
+  algo 3_TO_1  tune F#3  pitch_amount +6  pitch_decay 26ms
+  decay 150ms  vel_sens 110
+  op1 ratio 1  level 118
+  op2 ratio 1.41  level 42  decay 50ms
+  op3 ratio 2.5  level 26  decay 30ms
+  noise 96  colour lp:9kHz  noise_decay 170ms
+  filter hp  cutoff 160Hz
+  amp_level 104  level 104
+  reverb 24
+  macro1 tune 18
+  macro2 decay 30  noise_decay 30
+  macro3 colour 20
+  macro4 reverb 40  noise 20
+
+sound 3 ROOM CLAP
+  op1 level 0
+  noise 127  colour hp:700Hz  noise_attack 2ms  noise_decay 220ms
+  filter bp  cutoff 1250Hz  reso 44
+  amp_level 127  level 120  vel_sens 100
+  reverb 62  pan -6
+  macro1 cutoff 30
+  macro2 noise_decay 30
+  macro3 reso 40
+  macro4 reverb 50
+
+sound 4 SILK HAT
+  algo 2_PAIRS  decay 40ms  vel_sens 110
+  op1 fixed 520Hz  level 108
+  op2 fixed 1870Hz  level 106
+  op3 fixed 790Hz  level 104
+  op4 fixed 2590Hz  level 106
+  noise 82  colour hp:6kHz  noise_decay 38ms
+  filter bp  cutoff 8kHz  reso 22
+  amp_level 120  level 106  pan +12
+  choke 1
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 24  op4_level 24
+
+sound 5 AIR HAT
+  algo 2_PAIRS  decay 260ms  vel_sens 100
+  op1 fixed 520Hz  level 108
+  op2 fixed 1870Hz  level 106
+  op3 fixed 790Hz  level 104
+  op4 fixed 2590Hz  level 106
+  noise 86  colour hp:6kHz  noise_attack 4ms  noise_decay 250ms
+  filter bp  cutoff 8kHz  reso 26
+  amp_level 112  level 100  pan +12
+  choke 1  reverb 16
+  macro1 op1_freq 16  op3_freq 16
+  macro2 decay 30  noise_decay 30
+  macro3 cutoff 24
+  macro4 op2_level 24  reverb 30
+
+sound 6 LOW CONGA
+  algo 2_PAIRS  tune C#3  pitch_amount +5  pitch_decay 30ms
+  decay 230ms  vel_sens 110
+  op1 ratio 1  level 124
+  op2 ratio 1.5  level 24  decay 40ms
+  noise 30  colour hp:2kHz  noise_decay 8ms
+  amp_level 108  level 108  pan -22
+  reverb 18
+  macro1 tune 18
+  macro2 decay 36
+  macro3 op2_level 30
+  macro4 pitch_amount 12  noise 30
+
+sound 7 HIGH CONGA
+  algo 2_PAIRS  tune G#3  pitch_amount +5  pitch_decay 26ms
+  decay 190ms  vel_sens 110
+  op1 ratio 1  level 124
+  op2 ratio 1.5  level 22  decay 36ms
+  noise 30  colour hp:2kHz  noise_decay 8ms
+  amp_level 104  level 104  pan +22
+  reverb 18
+  macro1 tune 18
+  macro2 decay 36
+  macro3 op2_level 30
+  macro4 pitch_amount 12  noise 30
+
+sound 8 SHAKER
+  op1 level 0
+  noise 120  colour hp:5kHz  noise_attack 9ms  noise_decay 70ms
+  filter bp  cutoff 7500Hz  reso 18
+  amp_level 123  level 106  vel_sens 110  pan +28
+  macro1 cutoff 24
+  macro2 noise_decay 30
+  macro3 noise_attack 20
+  macro4 colour 20
+
+# the groove: the kick on each beat, an open hat on each offbeat, the shaker in sixteenths
+pattern 1
+  1 x...x...x...x...
+  2 ................
+  3 ....X.......X...
+  4 x.o.x.o.x.o.x.o.
+  5 ..x...x...x...x.
+  6 ...o..x.......o.
+  7 ......o..o..o...
+  8 -o-x-o-x-o-x-o-x
+  step 7 10 prob 70
+  step 6 15 micro 3
+  step 8 16 prob 60
+
+# a snare joins the clap, the congas talk more, a little delay on the high conga
+pattern 2
+  1 x...x...x...x...
+  2 ....o.......o..-
+  3 ....X.......X...
+  4 x.o.x.o.x.o.x.o.
+  5 ..x...x...x...x.
+  6 ...o..x...o...o.
+  7 .o....o..o..o.o.
+  8 -o-x-o-x-o-x-o-x
+  step 2 16 prob 50
+  step 7 2 cond 1:2
+  lock 7 15 delay 80
+  lock 6 11 tune A#2
+
+# the drop out: no kick, the clap and the congas carry it, the open hat goes long
+pattern 3
+  1 ................
+  2 ................
+  3 ....X.......X...
+  4 x.o.x.o.x.o.x.o.
+  5 ..x...x...x...x.
+  6 ...o..x...o...o.
+  7 .o....o..o..o.o.
+  8 -o-x-o-x-o-x-o-x
+  lock 5 15 decay 700ms
+  lock 5 15 noise_decay 700ms
+  lock 3 13 reverb 110
+
+song loop on
+  1x4 2x4 3x2 2x2
