@@ -24,8 +24,9 @@
 #define SCR_B (SCR_A + SCR_SECTORS * FZB_FLASH_SECTOR)
 #define SCR_PREFIX 12u                                       /* 'F' 'Z' 'W' version, kind, slot, 0, 0, stamp */
 #define AUTOSAVE_IDLE_MS 5000u
+#define SETTINGS_IDLE_MS 2000u
 enum { SCR_AUTO = 1, SCR_SAVE = 2 };
-enum { JOB_NONE, JOB_SAVE, JOB_AUTO };
+enum { JOB_NONE, JOB_SAVE, JOB_AUTO, JOB_CLEAN };   /* CLEAN: the scratch takes the saved project (a REVERT, a drop) */
 enum { ST_ERASE, ST_WRITE, ST_OBJECTS, ST_PROJECT };
 typedef char data_check_objs[(FZB_SLOT_OBJS == 1u + FZB_PATTERNS) ? 1 : -1];
 typedef char data_check_room[(SCR_B + SCR_SECTORS * FZB_FLASH_SECTOR <= PLAT_XDATA1_HI) ? 1 : -1];
@@ -56,7 +57,7 @@ static struct {
     uint32_t auto_edits;           /* edits when the scratch last took the project (AUTO or SAVE) */
     uint8_t auto_paused;           /* the project did not fit the scratch: autosave waits for a SAVE */
     /* a save or an autosave under way */
-    uint8_t job, step, next_obj, net, part;
+    uint8_t job, step, next_obj, net, part, force, clean_next;
     uint32_t job_edits, job_stamp;
     fzb_scratch_t scr;
     int err;                       /* the last failure, 0 none */
@@ -97,20 +98,91 @@ static uint32_t encoded_crc(uint32_t i)
     return n > 0 ? fzb_crc32(0, obj_buf, (uint32_t)n) : 0u;
 }
 
-static void settings_save(void)
+/* ----------------------------------------------------------------------------------------------- settings --- */
+/* the settings object (docs/FORMAT.md): what the FM-1 keeps beside the projects. Version 1 (Phase 2) held the slot
+ * alone; a version 1 object still gives its slot */
+enum { CLK_INT, CLK_USB, CLK_TRS, CLK_N };
+enum { VEL_SOFT, VEL_NORMAL, VEL_HARD, VEL_FIXED, VEL_N };
+typedef struct {
+    uint8_t magic[3], version;
+    uint8_t slot, midi_ch, clock_in, clock_out, notes_out, velocity, bright, autosave, quantise, usb_full, spare[2];
+    uint8_t note[FZB_TRACKS];
+} fzb_settings_t;
+#define SETTINGS_VERSION 2u
+static fzb_settings_t set;
+static uint8_t set_dirty;
+static uint32_t set_changed_at;
+/* the default note map (docs/PHASE0_REPORT.md P8): General MIDI percussion */
+static const uint8_t NOTE_DEFAULT[FZB_TRACKS] = {36, 38, 39, 42, 46, 45, 50, 37};
+
+static void settings_default(void)
 {
-    uint8_t b[8] = {'F', 'Z', 'S', 1, 0, 0, 0, 0};
-    b[4] = dt.slot;
-    if (plat_store_save(OBJ_SETTINGS, b, sizeof b))
-        dt.store_fails++;
+    memset(&set, 0, sizeof set);
+    set.magic[0] = 'F';
+    set.magic[1] = 'Z';
+    set.magic[2] = 'S';
+    set.version = SETTINGS_VERSION;
+    set.midi_ch = 10;
+    set.clock_in = CLK_INT;
+    set.clock_out = 1;
+    set.notes_out = 1;
+    set.velocity = VEL_NORMAL;
+    set.bright = 4;                                         /* 1 to 4: 25 % to 100 % */
+    set.autosave = 1;
+    set.quantise = 1;
+    memcpy(set.note, NOTE_DEFAULT, sizeof set.note);
 }
 
-static uint32_t settings_slot(void)
+static void settings_sanitise(void)
 {
-    uint8_t b[8];
-    if (plat_store_load(OBJ_SETTINGS, b, sizeof b) >= 5 && b[0] == 'F' && b[1] == 'Z' && b[2] == 'S' && b[4] < FZB_SLOTS)
-        return b[4];
-    return 0;
+    uint32_t t;
+    if (set.slot >= FZB_SLOTS)
+        set.slot = 0;
+    if (set.midi_ch < 1u || set.midi_ch > 16u)
+        set.midi_ch = 10;
+    if (set.clock_in >= CLK_N)
+        set.clock_in = CLK_INT;
+    set.clock_out = set.clock_out != 0;
+    set.notes_out = set.notes_out != 0;
+    if (set.velocity >= VEL_N)
+        set.velocity = VEL_NORMAL;
+    if (set.bright < 1u || set.bright > 4u)
+        set.bright = 4;
+    set.autosave = set.autosave != 0;
+    set.quantise = set.quantise != 0;
+    set.usb_full = set.usb_full != 0;
+    for (t = 0; t < FZB_TRACKS; t++)
+        set.note[t] &= 0x7Fu;
+}
+
+static void settings_load(void)
+{
+    uint8_t b[sizeof(fzb_settings_t)];
+    int n = plat_store_load(OBJ_SETTINGS, b, sizeof b);
+    settings_default();
+    if (n >= 5 && b[0] == 'F' && b[1] == 'Z' && b[2] == 'S') {
+        if (b[3] >= SETTINGS_VERSION && n >= (int)sizeof b)
+            memcpy(&set, b, sizeof set);
+        set.slot = b[4];
+    }
+    set.version = SETTINGS_VERSION;
+    settings_sanitise();
+}
+
+static void settings_save(void)
+{
+    set.slot = dt.slot;
+    if (plat_store_save(OBJ_SETTINGS, &set, sizeof set))
+        dt.store_fails++;
+    else
+        set_dirty = 0;
+}
+
+void settings_touch(void)                                   /* a setting changed: saved once they rest */
+{
+    settings_sanitise();
+    set_dirty = 1;
+    set_changed_at = plat_ms();
 }
 
 /* -------------------------------------------------------------------------------------------- the open slot --- */
@@ -148,7 +220,7 @@ static int save_object(uint32_t i, uint32_t stamp)
     if (n <= 0)
         return -1;
     crc = fzb_crc32(0, obj_buf, (uint32_t)n);
-    if (i && crc == dt.crc[i])
+    if (i && !dt.force && crc == dt.crc[i])
         return 0;
     if (!i)
         n = fzb_object_add_stamp(obj_buf, n, sizeof obj_buf, stamp);
@@ -285,16 +357,17 @@ static void slot_open(uint32_t s)
 static void data_boot(void)                                 /* the start: the scratch found, the last slot opened */
 {
     memset(&dt, 0, sizeof dt);
+    settings_load();
     fzb_scratch_open(&dt.scr, &FLASH, SCR_A, SCR_B, SCR_SECTORS);
-    slot_open(settings_slot());
+    slot_open(set.slot);
 }
 
-void data_open(uint32_t s)                                  /* another slot: unsaved changes in this one are dropped */
+static void job_begin(uint32_t job)
 {
-    if (s >= FZB_SLOTS || dt.job)
-        return;
-    slot_open(s);
-    settings_save();
+    dt.job = (uint8_t)job;
+    dt.step = ST_ERASE;
+    dt.err = 0;
+    fzb_scratch_begin(&dt.scr);
 }
 
 int data_save(void)                    /* SAVE: 0 = started (it runs in data_tick), 1 = nothing to save, -1 = busy */
@@ -303,20 +376,80 @@ int data_save(void)                    /* SAVE: 0 = started (it runs in data_tic
         data_message("SAVED", "");
         return 1;
     }
-    if (dt.job == JOB_AUTO) {
+    if (dt.job == JOB_AUTO || dt.job == JOB_CLEAN) {        /* (a save supersedes both) */
+        fzb_scratch_abandon(&dt.scr);
+        dt.job = JOB_NONE;
+        dt.clean_next = 0;
+    }
+    if (dt.job)
+        return -1;
+    dt.job_edits = dt.edits;
+    dt.job_stamp = dt.stamp + 1u;
+    dt.net = 1;
+    job_begin(JOB_SAVE);
+    return 0;
+}
+
+/* the scratch takes the slot's saved project, so a dropped autosave copy never comes back */
+static void data_clean(void)
+{
+    if (dt.job == JOB_AUTO || dt.job == JOB_CLEAN) {
         fzb_scratch_abandon(&dt.scr);
         dt.job = JOB_NONE;
     }
     if (dt.job)
+        dt.clean_next = 1;                                  /* (after the save under way) */
+    else
+        job_begin(JOB_CLEAN);
+}
+
+int data_revert(void)                                       /* REVERT: the slot's last save, the changes dropped */
+{
+    if (dt.job == JOB_SAVE)
         return -1;
-    dt.job = JOB_SAVE;
-    dt.step = ST_ERASE;
-    dt.job_edits = dt.edits;
-    dt.job_stamp = dt.stamp + 1u;
-    dt.net = 1;
-    dt.err = 0;
-    fzb_scratch_begin(&dt.scr);
+    slot_load(dt.slot);
+    data_clean();
     return 0;
+}
+
+int data_open_slot(uint32_t s, int drop)                    /* LOAD: drop 1 = the open slot's changes go for good */
+{
+    if (s >= FZB_SLOTS || dt.job == JOB_SAVE)
+        return -1;
+    if (dt.job == JOB_AUTO) {
+        fzb_scratch_abandon(&dt.scr);
+        dt.job = JOB_NONE;
+    }
+    slot_open(s);
+    settings_save();
+    if (drop && !dt.dirty)
+        data_clean();
+    return 0;
+}
+
+void data_new(void)                                         /* NEW: a fresh project in the open slot, unsaved */
+{
+    fzb_project_init(&proj);
+    new_project_kit(&proj);
+    data_touch();
+}
+
+int data_save_as(uint32_t s)                                /* SAVE AS: the whole project into slot s, which opens */
+{
+    int n;
+    if (s >= FZB_SLOTS || dt.job == JOB_SAVE)
+        return -1;
+    if (s == dt.slot) {
+        data_touch();
+        return data_save();
+    }
+    n = plat_store_load(SLOT_OBJ(s, 0u), obj_buf, sizeof obj_buf);
+    dt.slot = (uint8_t)s;
+    dt.stamp = n > 0 ? fzb_object_stamp(obj_buf, (uint32_t)n) : 0u;
+    dt.force = 1;                                           /* every object written, changed or not */
+    data_touch();
+    settings_save();
+    return data_save();
 }
 
 int data_busy(void) { return dt.job != JOB_NONE; }
@@ -329,11 +462,14 @@ static void data_tick(int playing)
     uint32_t now = plat_ms();
     DATA_CUT_TICK(return)                                   /* (the power is off: nothing more happens) */
     if (dt.job == JOB_NONE) {
-        if (dt.dirty && !playing && !dt.auto_paused && dt.edits != dt.auto_edits &&
-            now - dt.idle_since >= AUTOSAVE_IDLE_MS) {
-            dt.job = JOB_AUTO;
-            dt.step = ST_ERASE;
-            fzb_scratch_begin(&dt.scr);
+        if (dt.clean_next) {
+            dt.clean_next = 0;
+            job_begin(JOB_CLEAN);
+        } else if (set_dirty && now - set_changed_at >= SETTINGS_IDLE_MS) {
+            settings_save();
+        } else if (set.autosave && dt.dirty && !playing && !dt.auto_paused && dt.edits != dt.auto_edits &&
+                   now - dt.idle_since >= AUTOSAVE_IDLE_MS) {
+            job_begin(JOB_AUTO);
         }
         return;
     }
@@ -361,13 +497,15 @@ static void data_tick(int playing)
         }
         break;
     case ST_WRITE:                                          /* a part a frame */
-        if (dt.part == 0u)
-            dt.job_edits = dt.job == JOB_AUTO ? dt.edits : dt.job_edits;
-        r = scratch_part(dt.job == JOB_AUTO ? SCR_AUTO : SCR_SAVE, dt.job == JOB_AUTO ? dt.stamp : dt.job_stamp,
+        if (dt.part == 0u && dt.job == JOB_AUTO)
+            dt.job_edits = dt.edits;
+        r = scratch_part(dt.job == JOB_AUTO ? SCR_AUTO : SCR_SAVE, dt.job == JOB_SAVE ? dt.job_stamp : dt.stamp,
                          dt.part++);
         if (r > 0)
             break;
-        if (dt.job == JOB_AUTO) {
+        if (dt.job == JOB_CLEAN) {
+            job_finish();
+        } else if (dt.job == JOB_AUTO) {
             if (r == 0) {
                 dt.auto_edits = dt.job_edits;
                 dt.autosaves++;
@@ -386,7 +524,7 @@ static void data_tick(int playing)
         while (dt.next_obj < FZB_SLOT_OBJS) {
             uint32_t i = dt.next_obj++;
             int32_t n = encode(i);
-            if (n > 0 && fzb_crc32(0, obj_buf, (uint32_t)n) == dt.crc[i])
+            if (n > 0 && !dt.force && fzb_crc32(0, obj_buf, (uint32_t)n) == dt.crc[i])
                 continue;                                   /* (unchanged: costs no flash, so on to the next) */
             if (save_object(i, dt.job_stamp))
                 dt.err = -1;
@@ -403,6 +541,7 @@ static void data_tick(int playing)
             dt.dirty = dt.edits != dt.job_edits;            /* (a change made while it saved stays unsaved) */
             dt.auto_edits = dt.job_edits;
             dt.auto_paused = 0;
+            dt.force = 0;
             data_message("SAVED", "");
         } else {
             data_message("SAVE FAILED", "");

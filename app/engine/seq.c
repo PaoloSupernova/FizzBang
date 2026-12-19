@@ -166,22 +166,27 @@ static void decide(fzb_seq_t *q, const fzb_project_t *p)
     if (q->decided)
         return;
     if (q->song_mode) {
-        uint32_t row = q->song_row, rep = q->song_rep + 1u;
-        if (rep >= p->song[row].repeats) {
-            rep = 0;
-            row++;
-            if (row >= p->song_len) {
-                if (p->song_loop) {
-                    row = 0;
-                } else {
-                    row = p->song_len - 1u;
-                    q->stop_at_end = 1;
+        uint32_t len = p->song_len < FZB_SONG_ROWS ? p->song_len : FZB_SONG_ROWS;
+        uint32_t row = q->song_row % FZB_SONG_ROWS, rep = q->song_rep + 1u;
+        if (!len) {
+            q->stop_at_end = 1;                    /* the song emptied while it played: this pattern ends it */
+        } else {
+            if (rep >= p->song[row].repeats) {
+                rep = 0;
+                row++;
+                if (row >= len) {                  /* (also a song shortened past this row while it played) */
+                    if (p->song_loop) {
+                        row = 0;
+                    } else {
+                        row = len - 1u;
+                        q->stop_at_end = 1;
+                    }
                 }
             }
+            q->song_row = (uint8_t)row;
+            q->song_rep = (uint8_t)rep;
+            nxt = p->song[row].pattern % FZB_PATTERNS;
         }
-        q->song_row = (uint8_t)row;
-        q->song_rep = (uint8_t)rep;
-        nxt = p->song[row].pattern % FZB_PATTERNS;
     } else if (q->chain_new) {
         uint32_t i;
         for (i = 0; i < q->new_chain_len; i++)

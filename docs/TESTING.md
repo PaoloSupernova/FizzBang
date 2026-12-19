@@ -4,7 +4,8 @@
 
     make test        the unit tests, the loader fuzzer (20,000 inputs), then the golden hashes
     make sanitize    the same under AddressSanitizer and UndefinedBehaviorSanitizer
-    make sim         the app in fm1-base's host simulator, with its test scripts
+    make sim         the app in fm1-base's host simulator: its test scripts, then 4,000 random actions
+    make sim-sanitize the same under AddressSanitizer and UndefinedBehaviorSanitizer
     make libfuzz     the loaders under libFuzzer for FUZZ_SECS seconds (default 300; clang and its runtimes)
     make wav         each test scene as a 24-bit WAV in build/wav
     make golden      rewrite tests/golden/engine.txt, only after a deliberate change to the sound
@@ -17,8 +18,10 @@
 | `tests/fuzz_format.c` | the loaders against mutated files and objects (bits, bytes, insertions, deletions, cuts, copied chunks, length fields), half with their CRC made right so the section parser sees them: none may crash or read out of bounds, and each must leave a valid project |
 | `tests/scratch_test.c` | the autosave scratch on a model NOR flash that loses power at each erase and program |
 | `tests/store_test.c` | FizzBang's store layout (`app/app.h`) on fm1-base's own store code, on the same model flash: every write inside the store's places, the largest objects fit, 200 slot saves each with room to keep the previous copies, power cuts at each step |
-| `app/tests/smoke.txt` | in the simulator: keys, MIDI in, sound, the screen reader |
+| `app/tests/smoke.txt` | in the simulator: track keys, KEYS, MIDI in, sound, the screen reader |
 | `app/tests/data.txt` | in the simulator: the sequencer playing, an autosave and its return after a restart, SAVE, a save cut short by a power cut and finished at the next start, the slots |
+| `app/tests/ui.txt` | in the simulator (`docs/UI.md`): every page button and cycle, sections, track and step keys, accents, step locks by hold and turn and their clearing, encoder edits, tempo steps, step pages, patterns by SEQ, mute, solo, fill, KEYS, PLAY and its lights, MIDI notes and clock out, live recording, settings kept across a restart, USB audio level, copy and paste, the name, SAVE AS, LOAD, NEW, REVERT, an external clock |
+| `tests/monkey.py` | random presses, keys, turns, MIDI and restarts (4,000 actions, a fixed seed; any seed and length on its command line): nothing may crash or read out of bounds, and no save may fail |
 
 `host/fzb_render` plays the test scenes (`host/scenes.c`) in 256-frame blocks at the FM-1's rate, 44,117.647 Hz, and hashes each render (FNV-1a 64 over the Q23 output). `--list`, `--scene NAME`, `--wav DIR`, `--rate HZ` and `--time` do what they say. The scenes named `seq_*` play a project through the sequencer and the engine together.
 
@@ -39,7 +42,9 @@ Still to check: the WebAssembly build (Emscripten) against the same file, and th
     ./build.sh                                                the device package (JieLi toolchain)
     ./build.sh --web                                          the browser emulator (Emscripten)
 
-The simulator's `reboot` keeps its flash and runs the start again, so a script can save, restart and check what came back. `app/app.c` adds three commands for the scripts: `fzb_groove N` (a test pattern, as an edit), `fzb_open S` (open slot S) and `fzb_cut N` (the power fails after the next save's Nth store object), and checks for `expect` such as `dirty`, `stamp`, `saves`, `autosaves`, `restored`, `finished`, `steps_on` and `lock_tune`.
+The simulator's `reboot` keeps its flash and runs the start again, so a script can save, restart and check what came back. `app/app.c` adds three commands for the scripts: `fzb_groove N` (a test pattern, as an edit), `fzb_open S` (open slot S) and `fzb_cut N` (the power fails after the next save's Nth store object), and checks for `expect`: the page (`is_pattern`, `is_fm`, ...), `track`, `section`, `spage`, `focus`, `tempo`, `pattern`, `mutes`, `solos`, `fill`, `keys_mode`, `rec`, `locks`, `clip`, `paramN` (the selected track's sound parameter N), `mparamN` (the master's), the lights (`lit_steps`, `lit_tracks`, `lit_PLAY`, ...), the settings (`set_channel`, `set_clock`, `set_dirty`) and the data (`dirty`, `stamp`, `saves`, `autosaves`, `restored`, `finished`, `steps_on`, `step_bits`, `lock_tune`, `name0`, `slot`).
+
+Random input found one fault in Phase 3: the sequencer read past the song's rows when the song was emptied while it played. `seq.c` now ends the song there, and `seq_test` checks it.
 
 ## Sanitisers and fm1-base
 

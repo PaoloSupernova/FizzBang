@@ -84,7 +84,25 @@ fm1-base's store keeps objects of up to 3,840 bytes, each with its own CRC-32, a
 
 An object's header is 4 bytes: 'F', 'Z', its kind (1 project, 2 pattern) and the format version.
 
-The settings object is 8 bytes: 'F', 'Z', 'S', 1, then the open slot (0 to 2) and three spare bytes.
+The settings object (version 2, Phase 3) is 24 bytes; `docs/UI.md` lists what each setting does:
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| 0 | 4 | 'F', 'Z', 'S', version (2) |
+| 4 | 1 | the open slot, 0 to 2 |
+| 5 | 1 | MIDI channel, 1 to 16 |
+| 6 | 1 | clock in: 0 internal, 1 USB, 2 the TRS jack |
+| 7 | 1 | clock out: 0 off, 1 on |
+| 8 | 1 | notes out: 0 off, 1 on |
+| 9 | 1 | key velocity: 0 soft, 1 normal, 2 hard, 3 fixed |
+| 10 | 1 | screen brightness: 1 to 4 (25 % to 100 %) |
+| 11 | 1 | autosave: 0 off, 1 on |
+| 12 | 1 | live recording quantise: 0 off, 1 on |
+| 13 | 1 | USB audio: 0 at MASTER, 1 full level |
+| 14 | 2 | spare (0) |
+| 16 | 8 | each track's MIDI note |
+
+A version 1 object (Phase 2: the open slot alone) still gives its slot; the other settings take their defaults. Each field is forced into its range when read.
 
 ### Save stamps
 

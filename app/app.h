@@ -38,6 +38,10 @@ void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
+/* the 10 kHz tick: MIDI clock, transport and the sequencer's notes out on time (app.c) */
+#define APP_TICK_FAST
+void app_tick_fast(void);
+
 /* the host simulator's checks (host/plat_host.c "expect"), commands and reboot */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);

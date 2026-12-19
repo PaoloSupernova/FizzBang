@@ -67,8 +67,10 @@ fm1-base's template, its release workflow and the Firmware Hub's shared builder 
 
     fizzbang/
       base/          fm1-base submodule (pinned)
-      app/           fm1.toml, app.h, app.c, words.tsv, tests/ (simulator scripts)
-        engine/      the sound engine (docs/ENGINE.md)
+      app/           fm1.toml, app.h, words.tsv, tests/ (simulator scripts), and the app's own unity build:
+                     app.c (render, MIDI), data.c (slots, settings, saves), fields.c (pages and encoders),
+                     draw.c (the screen), ui.c (buttons, keys, lights, screen reader) (docs/UI.md)
+        engine/      the sound engine, sequencer and project format (docs/ENGINE.md, SEQUENCER.md, FORMAT.md)
       host/          offline renderer and test scenes
       tests/         unit tests and golden hashes
       docs/  web/  kits/  .github/workflows/  (web, kits and CI arrive in later phases)

@@ -28,7 +28,7 @@ Mutes and solos apply when a hit is due, not when it is weighed, so a mute takes
 
 - A pattern has a length of 1 to 64 steps. Each track may have its own length (a polymeter); while a pattern repeats, each track loops on its own. A change of pattern starts all tracks together.
 - The next pattern is settled 12 ticks before the current one ends, so its first step can also be early. Choosing a pattern while playing queues it for the end of the current one; a chain plays a list of patterns in turn and repeats.
-- The song plays its rows in order, each pattern its number of times, then stops or loops.
+- The song plays its rows in order, each pattern its number of times, then stops or loops. A song cut short or emptied while it plays ends after the pattern playing.
 
 ## Live recording
 

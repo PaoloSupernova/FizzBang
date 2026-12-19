@@ -1,0 +1,459 @@
+# The pages, buttons, keys, encoders, lights and MIDI in the host simulator (docs/UI.md): ./build.sh --host, then
+#   app/build/host/fizzbang_host app/tests/ui.txt app/build/host
+# Parameter numbers: app/engine/fzb_engine.h (52 CUTOFF, 59 LEVEL, 63 MACRO 1).
+wait 600
+expect is_pattern 1
+expect lit_HOME 1
+# each page button, and the ones that cycle (EDIT three pages, FX and GLO two)
+tap EDIT
+expect is_sound 1
+expect lit_EDIT 1
+tap EDIT
+expect is_fm 1
+tap EDIT
+expect is_macros 1
+tap EDIT
+expect is_sound 1
+tap FX
+expect is_tfx 1
+tap FX
+expect is_mfx 1
+tap GLO
+expect is_mix 1
+tap GLO
+expect is_settings 1
+tap ENV
+expect is_env 1
+tap LFO
+expect is_step 1
+tap ARP
+expect is_project 1
+tap SEQ
+expect is_song 1
+tap HOME
+expect is_pattern 1
+# a section: SELECT on a page that has them
+tap ENV
+spin SELECT 3
+expect section 3
+spin SELECT 9
+expect section 7
+tap HOME
+# the black keys select tracks, silently while KEYS is off
+tapkey b2
+expect track 2
+expect active2 0
+expect lit_tracks 4
+# a step key: a tap turns a step on, another tap off; its light follows
+tapkey w0
+expect steps_on 1
+expect focus 0
+expect step_bits 1
+expect lit_steps 1
+tapkey w0
+expect steps_on 0
+expect lit_steps 0
+# SEL and a step key: accent
+tapkey w4
+press SEL
+tapkey w4
+release SEL
+expect step_bits 3
+expect dirty 1
+# hold a step and turn an encoder: a step lock (TRACK FX: CUTOFF on ALGO), the sound unchanged
+tap FX
+key w4 down
+wait 30
+spin ALGO -10
+wait 30
+key w4 up
+expect locks 1
+expect steps_on 1
+expect param52 127
+shot lock.png
+# a step held, then SEL: its locks cleared
+key w4 down
+wait 30
+tap SEL
+key w4 up
+expect locks 0
+expect steps_on 1
+# an encoder alone edits the track's sound
+spin ALGO -27
+expect param52 100
+tap GLO
+spin ALGO -9
+expect param59 91
+tap HOME
+# tempo: 1 BPM a detent, 0.1 with SEL held
+spin ALGO 5
+expect tempo 1250
+press SEL
+spin ALGO 3
+release SEL
+expect tempo 1253
+# the pattern 32 steps long: OCT+ shows steps 17 to 32
+spin K1 16
+tap OCT+
+expect spage 1
+expect lit_OCT- 1
+expect lit_OCT+ 0
+tapkey w0
+expect focus 16
+tap OCT-
+expect spage 0
+# SEQ held and step keys: patterns
+press SEQ
+tapkey w3
+release SEQ
+expect pattern 3
+expect is_pattern 1
+press SEQ
+tapkey w0
+release SEQ
+expect pattern 0
+# C#5 held: mute; SEL and a track key: solo; D#5 held: fill; F#5: KEYS
+key b8 down
+tapkey b1
+expect lit_tracks 253
+key b8 up
+expect mutes 2
+key b8 down
+tapkey b1
+key b8 up
+expect mutes 0
+press SEL
+tapkey b0
+release SEL
+expect solos 1
+press SEL
+tapkey b0
+release SEL
+expect solos 0
+key b9 down
+wait 20
+expect fill 1
+key b9 up
+wait 20
+expect fill 0
+tapkey b10
+expect keys_mode 1
+tapkey b0
+wait 20
+expect active0 1
+tapkey b10
+expect keys_mode 0
+# PLAY: green while playing; the sequencer's notes and clock leave over USB
+fzb_groove 2
+expect steps_on 22
+tapkey b0
+out
+tap PLAY
+wait 1100
+expect playing 1
+expect lit_PLAY 1
+expect clocks_out >30
+expect_out USB 99 24 64
+# REC: armed (KEYS on with it); track keys played while it plays are recorded
+tap REC
+expect rec 1
+expect keys_mode 1
+expect lit_REC 1
+tapkey b6
+wait 230
+tapkey b6
+wait 230
+tapkey b6
+expect steps_on >22
+tap REC
+expect rec 0
+tap PLAY
+expect playing 0
+# SETTINGS: the MIDI channel, kept once the settings rest, and after a restart
+tap GLO
+tap GLO
+expect is_settings 1
+spin ALGO 2
+expect set_channel 12
+expect set_dirty 1
+wait 2600
+expect set_dirty 0
+shot settings.png
+# DEVICE: USB AUDIO at full level for recordings, and back
+spin SELECT 4
+spin K1 1
+expect usb_audio_full 1
+spin K1 -1
+expect usb_audio_full 0
+spin SELECT -4
+# PROJECT: copy the pattern, change it, paste it back (paste asks for SAVE twice)
+fzb_groove 1
+expect steps_on 14
+tap ARP
+expect is_project 1
+spin SELECT 5
+tap SAVE
+expect clip 1
+tap HOME
+tapkey w8
+expect steps_on 15
+tap ARP
+spin SELECT 1
+tap SAVE
+expect steps_on 15
+tap SAVE
+expect steps_on 14
+# the name: LETTER (K2) at POSITION (K1)
+spin K2 -15
+expect name0 70
+shot project.png
+# SAVE AS slot 2 (another slot: SAVE twice), then LOAD slot 1
+spin SELECT -5
+spin ALGO 1
+tap SAVE
+tap SAVE
+wait 1500
+expect slot 1
+expect saves 1
+expect dirty 0
+expect stamp 1
+spin SELECT 1
+spin ALGO -1
+tap SAVE
+wait 100
+expect slot 0
+expect stamp 0
+expect name0 85
+spin ALGO 1
+tap SAVE
+wait 100
+expect slot 1
+expect name0 70
+expect steps_on 14
+# NEW asks for SAVE twice; REVERT then brings the save back
+spin SELECT 1
+tap SAVE
+expect steps_on 14
+tap SAVE
+expect steps_on 0
+expect dirty 1
+spin SELECT 1
+tap SAVE
+tap SAVE
+wait 1200
+expect steps_on 14
+expect dirty 0
+expect busy 0
+reboot
+wait 600
+expect set_channel 12
+expect slot 1
+expect restored 0
+expect steps_on 14
+# the external clock: CLOCK IN USB, then Start and pulses at 120 BPM
+tap GLO
+tap GLO
+spin PRESET 1
+expect set_clock 1
+tap HOME
+out
+midi FA
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+midi F8
+wait 20
+expect playing 1
+expect hits >5
+expect_no_out USB FA 00 00
+midi FC
+wait 20
+expect playing 0
+expect save_fails 0

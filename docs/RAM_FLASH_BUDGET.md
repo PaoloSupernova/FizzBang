@@ -68,16 +68,16 @@ The scratch uses the compact encoding of the format: each track's steps only up 
 | --- | --- |
 | Drawing strip, 240 x 48 RGB565 (`APP_CANVAS_PX`; the template's 240 x 144 strip is 69,120 B) | 23,040 |
 | Open project: 16 patterns and the project object (Phase 2: `fzb_project_t`) | 50,536 |
-| Clipboard and undo: 2 patterns | 6,272 |
+| Clipboard: a pattern and a sound (Phase 3; no undo) | 3,208 |
 | Reverb: eight lines and two diffusers (15,638 int16 samples), 100 ms mono pre-delay (Phase 1) | 40,102 |
 | Delay: stereo int16, 1.0 s per side (Phase 1) | 176,480 |
-| Total | 296,430 (289.5 KiB) |
+| Total | 293,366 (286.5 KiB) |
 
 That leaves about 38 to 46 KB of the 336 KB pool for fm1-base's other pool buffers and a reserve. Maximum delay time follows the measured budget: each 0.1 s of stereo delay costs 17,647 B. If the measured pool is tighter, the delay shortens first.
 
 ### `.data` and `.bss` plan (est.)
 
-Platform 27 KB; the engine's state 11,512 B (Phase 1: eight voices, the effects, a 64-hit queue); the sine table 4,100 B (Phase 1); the sequencer 1,880 B and the data layer's object buffer 3,840 B and state about 200 B (Phase 2); UI 4 KB; MIDI and misc 1 KB. About 54 KB of the 96 KB.
+Platform 27 KB; the engine's state 11,512 B (Phase 1: eight voices, the effects, a 64-hit queue); the sine table 4,100 B (Phase 1); the sequencer 1,880 B and the data layer's object buffer 3,840 B and state 224 B (Phase 2); the UI's state 204 B, the settings 24 B and the timed MIDI queue 560 B (Phase 3); MIDI and misc 1 KB. About 50 KB of the 96 KB.
 
 ## CPU (for Phase 6; recorded now because it bounds the design)
 

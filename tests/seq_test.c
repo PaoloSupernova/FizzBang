@@ -289,6 +289,20 @@ static void test_chain_song(void)
     CHECK(stops == 1u && stop_frame == tick_frame(384 * 2 + 192), "and stops at its end: %u stops at %u", stops,
           stop_frame);
     CHECK(!Q.playing, "stopped");
+    /* the song emptied, or cut short, while it plays (an edit on the SONG page): it ends after the pattern playing */
+    for (i = 0; i < 2u; i++) {
+        setup();
+        on(0, 0, 0);
+        P.song_len = 3;
+        P.song_loop = 0;
+        P.song[0].repeats = P.song[1].repeats = P.song[2].repeats = 1;
+        fzb_seq_play(&Q, &P, 1);
+        blocks(frames_for(2.5));                /* into row 2 (each row is 2 s at 120 BPM) */
+        P.song_len = (uint8_t)i;                /* 0: emptied; 1: now shorter than the row playing */
+        blocks(frames_for(4.0));
+        CHECK(!Q.playing && Q.song_row < FZB_SONG_ROWS, "a song %s while it plays: stopped",
+              i ? "cut to one row" : "emptied");
+    }
 }
 
 static void test_locks_mutes(void)

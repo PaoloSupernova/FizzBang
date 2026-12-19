@@ -3,7 +3,8 @@
 # browser emulator build through fm1-base (./build.sh).
 #   make            the renderer and the tests
 #   make test       unit tests (engine, sequencer, format, scratch, store layout), the loader fuzzer, the golden hashes
-#   make sim        the app in fm1-base's host simulator, with its test scripts (app/tests)
+#   make sim        the app in fm1-base's host simulator: its test scripts (app/tests) and random input
+#   make sim-sanitize   the same under the sanitisers
 #   make libfuzz    the loader under libFuzzer for FUZZ_SECS seconds (clang and its sanitiser runtimes)
 #   make sanitize   the same under AddressSanitizer and UndefinedBehaviorSanitizer
 #   make golden     rewrite tests/golden/engine.txt (after a deliberate change to the sound)
@@ -57,11 +58,20 @@ test: all
 golden: $(OUT)/fzb_render
 	$(OUT)/fzb_render --write tests/golden/engine.txt
 
+# the app in fm1-base's host simulator: its scripts, then a long run of random input (tests/monkey.py)
+SIM_SCRIPTS := smoke data ui
+SIM_RUN = mkdir -p build/sim && python3 tests/monkey.py build/sim/monkey.txt && \
+	for s in $(SIM_SCRIPTS); do app/build/host/fizzbang_host app/tests/$$s.txt build/sim || exit 1; done && \
+	app/build/host/fizzbang_host build/sim/monkey.txt build/sim
 sim:
 	./build.sh --host
-	mkdir -p app/build/host
-	app/build/host/fizzbang_host app/tests/smoke.txt app/build/host
-	app/build/host/fizzbang_host app/tests/data.txt app/build/host
+	$(SIM_RUN)
+
+# the same under the sanitisers; the plain simulator is built again after
+sim-sanitize:
+	CC=$(CURDIR)/tests/cc-sanitize.sh ./build.sh --host
+	ASAN_OPTIONS=detect_leaks=0 $(SIM_RUN)
+	./build.sh --host
 
 # a libFuzzer build of the loader fuzzer (clang with its sanitiser runtimes), for CI or a longer local run
 libfuzz:
@@ -83,4 +93,4 @@ sanitize:
 clean:
 	rm -rf build
 
-.PHONY: all test golden wav sanitize libfuzz sim clean
+.PHONY: all test golden wav sanitize libfuzz sim sim-sanitize clean

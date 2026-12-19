@@ -1,7 +1,15 @@
-# The shell's keys, MIDI in and screen reader in the host simulator: ./build.sh --host, then
+# The track keys, MIDI in and the screen reader in the host simulator: ./build.sh --host, then
 #   app/build/host/fizzbang_host app/tests/smoke.txt app/build/host
 wait 600
 shot boot.png
+# the track keys select; with KEYS on (F#5) they play too
+key 1 down
+wait 30
+expect active0 0
+expect track 0
+key 1 up
+tapkey 25
+expect keys_mode 1
 key 1 down
 wait 30
 expect active0 1
@@ -29,4 +37,4 @@ wait 1500
 expect active0 0
 listen
 wait 100
-said FIZZBANG. PROJECT 1. STOPPED
+said FIZZBANG. PATTERN PAGE. TRACK 3. PATTERN 1. STOPPED. TEMPO 120.0
