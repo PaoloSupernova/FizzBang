@@ -26,13 +26,16 @@
 #define AUTOSAVE_IDLE_MS 5000u
 #define SETTINGS_IDLE_MS 2000u
 enum { SCR_AUTO = 1, SCR_SAVE = 2 };
-enum { JOB_NONE, JOB_SAVE, JOB_AUTO, JOB_CLEAN };   /* CLEAN: the scratch takes the saved project (a REVERT, a drop) */
+/* CLEAN: the scratch takes the saved project (a REVERT, a drop); IMPORT: a project file from a computer, from the
+ * scratch into a slot that is not open (files.c) */
+enum { JOB_NONE, JOB_SAVE, JOB_AUTO, JOB_CLEAN, JOB_IMPORT };
 enum { ST_ERASE, ST_WRITE, ST_OBJECTS, ST_PROJECT };
 typedef char data_check_objs[(FZB_SLOT_OBJS == 1u + FZB_PATTERNS) ? 1 : -1];
 typedef char data_check_room[(SCR_B + SCR_SECTORS * FZB_FLASH_SECTOR <= PLAT_XDATA1_HI) ? 1 : -1];
 
 static fzb_project_t proj PLAT_POOL;                         /* the open project (50.5 KB) */
-static uint8_t obj_buf[FZB_OBJECT_MAX] __attribute__((aligned(4)));
+/* the store's objects pass through here; fm1-base's restore borrows it too (APP_BACKUP_BUF: not static) */
+uint8_t fzb_io_buf[FZB_OBJECT_MAX] __attribute__((aligned(4)));
 
 #ifdef PLAT_HOST
 static int data_cut = -1;                                    /* the simulator's power cut: after N store objects */
@@ -57,12 +60,15 @@ static struct {
     uint32_t auto_edits;           /* edits when the scratch last took the project (AUTO or SAVE) */
     uint8_t auto_paused;           /* the project did not fit the scratch: autosave waits for a SAVE */
     /* a save or an autosave under way */
-    uint8_t job, step, next_obj, net, part, force, clean_next;
+    uint8_t job, step, next_obj, net, part, force, clean_next, hold;
+    uint8_t imp_slot, imp_version;
     uint32_t job_edits, job_stamp;
     fzb_scratch_t scr;
     int err;                       /* the last failure, 0 none */
     uint32_t saves, autosaves, finished, restored, store_fails;   /* counts, for the simulator's checks */
 } dt;
+
+static void files_changed(uint32_t s);                       /* (files.c: a slot's file is no longer what it was) */
 
 /* ------------------------------------------------------------------------------------------ flash and store --- */
 static int fl_erase(void *c, uint32_t off)
@@ -86,16 +92,16 @@ static int fl_read(void *c, uint32_t off, void *dst, uint32_t n)
 }
 static const fzb_flash_t FLASH = {fl_erase, fl_write, fl_read, 0};
 
-static int32_t encode(uint32_t i)                         /* object i of the open project into obj_buf, no stamp */
+static int32_t encode(uint32_t i)                         /* object i of the open project into fzb_io_buf, no stamp */
 {
-    return i ? fzb_save_object_pattern(&proj.pattern[i - 1u], obj_buf, sizeof obj_buf)
-             : fzb_save_object_project(&proj, obj_buf, sizeof obj_buf);
+    return i ? fzb_save_object_pattern(&proj.pattern[i - 1u], fzb_io_buf, sizeof fzb_io_buf)
+             : fzb_save_object_project(&proj, fzb_io_buf, sizeof fzb_io_buf);
 }
 
 static uint32_t encoded_crc(uint32_t i)
 {
     int32_t n = encode(i);
-    return n > 0 ? fzb_crc32(0, obj_buf, (uint32_t)n) : 0u;
+    return n > 0 ? fzb_crc32(0, fzb_io_buf, (uint32_t)n) : 0u;
 }
 
 /* ----------------------------------------------------------------------------------------------- settings --- */
@@ -194,15 +200,15 @@ static void slot_load(uint32_t s)
     int n;
     fzb_project_init(&proj);
     dt.stamp = 0;
-    n = plat_store_load(SLOT_OBJ(s, 0u), obj_buf, sizeof obj_buf);
-    if (n > 0 && fzb_load_object_project(&proj, obj_buf, (uint32_t)n) == FZB_FMT_OK)
-        dt.stamp = fzb_object_stamp(obj_buf, (uint32_t)n);
+    n = plat_store_load(SLOT_OBJ(s, 0u), fzb_io_buf, sizeof fzb_io_buf);
+    if (n > 0 && fzb_load_object_project(&proj, fzb_io_buf, (uint32_t)n) == FZB_FMT_OK)
+        dt.stamp = fzb_object_stamp(fzb_io_buf, (uint32_t)n);
     else if (n <= 0)
         new_project_kit(&proj);                             /* a slot never saved */
     for (i = 0; i < FZB_PATTERNS; i++) {
-        n = plat_store_load(SLOT_OBJ(s, 1u + i), obj_buf, sizeof obj_buf);
+        n = plat_store_load(SLOT_OBJ(s, 1u + i), fzb_io_buf, sizeof fzb_io_buf);
         if (n > 0)
-            (void)fzb_load_object_pattern(&proj.pattern[i], obj_buf, (uint32_t)n);
+            (void)fzb_load_object_pattern(&proj.pattern[i], fzb_io_buf, (uint32_t)n);
     }
     for (i = 0; i < FZB_SLOT_OBJS; i++)
         dt.crc[i] = encoded_crc(i);
@@ -219,18 +225,19 @@ static int save_object(uint32_t i, uint32_t stamp)
     uint32_t crc;
     if (n <= 0)
         return -1;
-    crc = fzb_crc32(0, obj_buf, (uint32_t)n);
+    crc = fzb_crc32(0, fzb_io_buf, (uint32_t)n);
     if (i && !dt.force && crc == dt.crc[i])
         return 0;
     if (!i)
-        n = fzb_object_add_stamp(obj_buf, n, sizeof obj_buf, stamp);
-    if (n <= 0 || plat_store_save(SLOT_OBJ(dt.slot, i), obj_buf, (uint32_t)n)) {
+        n = fzb_object_add_stamp(fzb_io_buf, n, sizeof fzb_io_buf, stamp);
+    if (n <= 0 || plat_store_save(SLOT_OBJ(dt.slot, i), fzb_io_buf, (uint32_t)n)) {
         dt.store_fails++;
         return -1;
     }
     dt.crc[i] = crc;
     if (!i)
         dt.stamp = stamp;
+    files_changed(dt.slot);
     DATA_CUT_COUNT()
     return 0;
 }
@@ -251,8 +258,8 @@ static int scratch_part(uint32_t kind, uint32_t stamp, uint32_t part)
         if (fzb_scratch_append(&dt.scr, pre, sizeof pre))
             goto fail;
     }
-    n = fzb_save_part(&proj, part, obj_buf, sizeof obj_buf);
-    if (n < 0 || (n > 0 && fzb_scratch_append(&dt.scr, obj_buf, (uint32_t)n)))
+    n = fzb_save_part(&proj, part, fzb_io_buf, sizeof fzb_io_buf);
+    if (n < 0 || (n > 0 && fzb_scratch_append(&dt.scr, fzb_io_buf, (uint32_t)n)))
         goto fail;
     if (part + 1u < FZB_PARTS)
         return 1;
@@ -291,9 +298,9 @@ static int scratch_load(fzb_project_t *p)
         if (len - off < 4u || fzb_scratch_read(&dt.scr, off, h, 4u))
             break;
         n = (uint32_t)h[2] | (uint32_t)h[3] << 8;
-        if (n > sizeof obj_buf || n > len - off - 4u || fzb_scratch_read(&dt.scr, off + 4u, obj_buf, n))
+        if (n > sizeof fzb_io_buf || n > len - off - 4u || fzb_scratch_read(&dt.scr, off + 4u, fzb_io_buf, n))
             break;
-        fzb_load_section(p, h[0], h[1], obj_buf, n);
+        fzb_load_section(p, h[0], h[1], fzb_io_buf, n);
         off += 4u + n;
     }
     if (off != len) {
@@ -305,6 +312,10 @@ static int scratch_load(fzb_project_t *p)
 
 /* ------------------------------------------------------------------------------------------------- the API --- */
 static void data_message(const char *a, const char *b);     /* (app.c: the screen and the screen reader) */
+static void import_finish_boot(void);                       /* (files.c) */
+static int import_step(void);
+static void files_abandon(void);
+static int files_tick(void);
 
 void data_touch(void)                                       /* the open project changed */
 {
@@ -360,10 +371,12 @@ static void data_boot(void)                                 /* the start: the sc
     settings_load();
     fzb_scratch_open(&dt.scr, &FLASH, SCR_A, SCR_B, SCR_SECTORS);
     slot_open(set.slot);
+    import_finish_boot();                                   /* (a project file a power cut stopped, for another slot) */
 }
 
 static void job_begin(uint32_t job)
 {
+    files_abandon();                                        /* (a file coming from a computer gives way) */
     dt.job = (uint8_t)job;
     dt.step = ST_ERASE;
     dt.err = 0;
@@ -443,9 +456,9 @@ int data_save_as(uint32_t s)                                /* SAVE AS: the whol
         data_touch();
         return data_save();
     }
-    n = plat_store_load(SLOT_OBJ(s, 0u), obj_buf, sizeof obj_buf);
+    n = plat_store_load(SLOT_OBJ(s, 0u), fzb_io_buf, sizeof fzb_io_buf);
     dt.slot = (uint8_t)s;
-    dt.stamp = n > 0 ? fzb_object_stamp(obj_buf, (uint32_t)n) : 0u;
+    dt.stamp = n > 0 ? fzb_object_stamp(fzb_io_buf, (uint32_t)n) : 0u;
     dt.force = 1;                                           /* every object written, changed or not */
     data_touch();
     settings_save();
@@ -461,6 +474,15 @@ static void data_tick(int playing)
     int r;
     uint32_t now = plat_ms();
     DATA_CUT_TICK(return)                                   /* (the power is off: nothing more happens) */
+    if (dt.hold)
+        return;                                             /* (a backup streams: nothing is saved meanwhile) */
+    if (files_tick())
+        return;                                             /* (a file from a computer fills the scratch) */
+    if (dt.job == JOB_IMPORT) {
+        if (import_step() <= 0)
+            job_finish();
+        return;
+    }
     if (dt.job == JOB_NONE) {
         if (dt.clean_next) {
             dt.clean_next = 0;
@@ -524,7 +546,7 @@ static void data_tick(int playing)
         while (dt.next_obj < FZB_SLOT_OBJS) {
             uint32_t i = dt.next_obj++;
             int32_t n = encode(i);
-            if (n > 0 && !dt.force && fzb_crc32(0, obj_buf, (uint32_t)n) == dt.crc[i])
+            if (n > 0 && !dt.force && fzb_crc32(0, fzb_io_buf, (uint32_t)n) == dt.crc[i])
                 continue;                                   /* (unchanged: costs no flash, so on to the next) */
             if (save_object(i, dt.job_stamp))
                 dt.err = -1;

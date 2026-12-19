@@ -1,0 +1,60 @@
+# Backup and restore of the whole FM-1 over USB (fm1-base's device/backup.c; app.h APP_BACKUP_*) in the host
+# simulator, after app/tests/files.txt's files are made (make sim):
+#   app/build/host/fizzbang_host app/tests/backup.txt build/sim
+# A backup of three slots and the settings; then other projects and settings; a restore brings back the backup's;
+# a restore while playing and one from a damaged file change nothing.
+wait 600
+fzb_put 1 build/sim/f1.fzb
+wait 300
+fzb_put 2 build/sim/f3.fzb
+wait 300
+fzb_put 0 build/sim/f2.fzb
+wait 600
+expect received 3
+expect dirty 0
+expect slot 0
+backup out:all.fzbak
+# other projects: project2.fzb replaced, the open project edited and saved
+fzb_put 1 build/sim/f3.fzb
+wait 300
+fzb_same 1 build/sim/f3.fzb
+expect file_ok 1
+fzb_groove 2
+tap SAVE
+wait 1500
+expect dirty 0
+# a restore while playing: nothing changes
+tap PLAY
+wait 200
+expect playing 1
+restore out:all.fzbak
+expect restore_rc 10
+tap PLAY
+fzb_same 1 build/sim/f3.fzb
+expect file_ok 1
+# a damaged backup: nothing changes
+backup out:copy.fzbak
+backup_damage out:copy.fzbak
+restore out:copy.fzbak
+expect restore_rc >0
+# the backup: everything as it was when it was made
+restore out:all.fzbak
+expect restore_rc 0
+wait 600
+expect dirty 0
+expect busy 0
+fzb_same 0 build/sim/f2.fzb
+expect file_ok 1
+fzb_same 1 build/sim/f1.fzb
+expect file_ok 1
+fzb_same 2 build/sim/f3.fzb
+expect file_ok 1
+# and after a restart
+reboot
+wait 600
+expect restored 0
+expect dirty 0
+fzb_same 0 build/sim/f2.fzb
+expect file_ok 1
+fzb_same 1 build/sim/f1.fzb
+expect file_ok 1

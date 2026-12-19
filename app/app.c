@@ -6,7 +6,8 @@
  *   data.c     the project slots, the settings, SAVE and autosave
  *   fields.c   the pages and what each encoder edits on them
  *   draw.c     the screen
- *   ui.c       the buttons, keys and encoders, the lights, the screen reader */
+ *   ui.c       the buttons, keys and encoders, the lights, the screen reader
+ *   files.c    the projects as .fzb files for a computer (fm1-base's companion services) */
 #include "fastmath.h"
 #include "engine/fzb_engine.h"
 #include "engine/fzb_seq.h"
@@ -29,6 +30,7 @@ static void data_message(const char *a, const char *b);
 #include "fields.c"
 #include "draw.c"
 #include "ui.c"
+#include "files.c"
 
 /* eight plain test voices for a slot never saved: the Init kit and the factory kits come in Phase 5 */
 static void new_project_kit(fzb_project_t *p)
@@ -223,6 +225,37 @@ void app_panic(void)
         project_to_engine();
 }
 
+/* ------------------------------------------------------------------------------- backup and restore (USB) --- */
+int app_backup_playing(void) { return seq.playing; }
+
+void app_backup_flush(void)                   /* a backup starts: a save under way finishes first; unsaved work stays */
+{                                             /* unsaved (a backup holds the slots' last saves, as the files do) */
+    while (dt.job == JOB_SAVE || dt.job == JOB_IMPORT)
+        data_tick(1);
+}
+
+void app_backup_hold(int on) { dt.hold = (uint8_t)(on != 0); }
+
+void app_backup_restored(void)                /* everything from the flash again; the scratch's old copy dropped */
+{
+    uint32_t t, f = plat_lock();
+    fzb_seq_stop(&seq);
+    plat_unlock(f);
+    dt.hold = 0;
+    dt.job = JOB_NONE;
+    files_abandon();
+    settings_load();
+    slot_load(set.slot);
+    data_clean();
+    for (t = 0; t < FZB_SLOTS; t++)
+        files_changed(t);
+    for (t = 0; t < FZB_TRACKS; t++)
+        ui.lib[t] = NONE8;
+    project_to_engine();
+    apply_settings();
+    ui_say("RESTORED", "", 0);
+}
+
 /* -------------------------------------------------------------------------------------------- the frame --- */
 void app_input_only(void) { input(); }
 
@@ -265,6 +298,25 @@ static void host_groove(uint32_t v)           /* a test pattern into the pattern
     data_touch();
 }
 
+static int host_file_ok = -1, host_file_put = -1;
+static void host_file(int put, uint32_t s, const char *path)
+{
+    static uint8_t want[FZB_FILE_MAX + 16u], got[FZB_FILE_MAX + 16u];
+    FILE *f = fopen(path, "rb");
+    uint32_t n = f ? (uint32_t)fread(want, 1, sizeof want, f) : 0u, off;
+    plat_file_info_t fi;
+    if (f)
+        fclose(f);
+    if (put) {
+        int r = n ? app_file_begin(s, n) : -1;
+        for (off = 0; !r && off < n; off += 512u)
+            r = app_file_write(s, off, want + off, n - off < 512u ? n - off : 512u);
+        host_file_put = r ? -1 : app_file_commit(s, n, fzb_crc32(0, want, n));
+        return;
+    }
+    host_file_ok = app_file(s, &fi) == 0 && fi.size == n && (!n || (app_file_read(s, 0, got, n) == 0 && !memcmp(got, want, n)));
+}
+
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
     (void)b, (void)c, (void)d;
@@ -275,6 +327,18 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         project_to_engine();
     } else if (!strcmp(cmd, "fzb_cut")) {     /* fzb_cut N: the power fails after the next save's Nth store object */
         data_cut = atoi(a);
+    } else if (!strcmp(cmd, "fzb_export")) {  /* fzb_export FILE: the open project as fzb_save_fzb writes it */
+        static uint8_t out[FZB_FILE_MAX];
+        int32_t n = fzb_save_fzb(&proj, out, sizeof out);
+        FILE *f = n > 0 ? fopen(a, "wb") : 0;
+        if (f) {
+            fwrite(out, 1, (size_t)n, f);
+            fclose(f);
+        }
+    } else if (!strcmp(cmd, "fzb_put") || !strcmp(cmd, "fzb_same")) {
+        host_file(cmd[4] == 'p', (uint32_t)atoi(a), b);   /* fzb_put S FILE: FILE sent as project<S+1>.fzb, in */
+                                                          /* 512-byte pieces as a computer sends it; fzb_same S FILE: */
+                                                          /* the file read back equals FILE (expect file_ok 1) */
     } else {
         return 0;
     }
@@ -289,6 +353,7 @@ void app_host_reboot(void)                    /* what RAM forgets at a restart *
     memset(&ui, 0, sizeof ui);
     memset(&mq, 0, sizeof mq);
     memset(&clip, 0, sizeof clip);
+    memset(&fl, 0, sizeof fl);
     data_cut = -1;
 }
 
@@ -362,6 +427,14 @@ int app_expect(const char *what, int *got)
         *got = set.clock_in;
     else if (!strcmp(what, "set_dirty"))
         *got = set_dirty;
+    else if (!strcmp(what, "received"))       /* project files a computer sent, taken whole */
+        *got = (int)fl.received;
+    else if (!strcmp(what, "file_ok"))        /* the last fzb_same: 1 the same, 0 not */
+        *got = host_file_ok;
+    else if (!strcmp(what, "file_put"))       /* the last fzb_put: 0 taken, -1 refused */
+        *got = host_file_put;
+    else if (!strcmp(what, "importing"))      /* 1 while a project file goes into a slot not open */
+        *got = dt.job == JOB_IMPORT;
     else if (!strcmp(what, "song_len"))
         *got = proj.song_len;
     else if (!strcmp(what, "lit_steps")) {    /* the bright step keys, bit i = step key i */

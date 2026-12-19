@@ -1,0 +1,84 @@
+# The projects as files for a computer (app/files.c) in the host simulator: make sim builds the files first
+# (build/sim/f1.fzb .. f3.fzb, tests/fzb_tool.c), then
+#   app/build/host/fizzbang_host app/tests/files.txt build/sim
+# Files sent to a slot not open and to the open slot, read back the same; refusals; a restart; a power cut while a
+# file goes into a slot not open, finished at the next start; a file sent while the open project has unsaved changes.
+wait 600
+expect slot 0
+expect saves 0
+# the first SAVE of a slot: patterns left empty get no object, and the file still reads as fzb_save_fzb writes it
+fzb_groove 1
+tap SAVE
+wait 1500
+expect dirty 0
+fzb_export build/sim/saved.fzb
+fzb_same 0 build/sim/saved.fzb
+expect file_ok 1
+# project2.fzb, a slot not open: taken in the frames after
+fzb_put 1 build/sim/f1.fzb
+expect file_put 0
+expect importing 1
+wait 300
+expect importing 0
+expect received 1
+fzb_same 1 build/sim/f1.fzb
+expect file_ok 1
+expect slot 0
+expect dirty 0
+# project1.fzb, the slot open: it loads and saves there
+fzb_put 0 build/sim/f2.fzb
+expect file_put 0
+wait 600
+expect busy 0
+expect received 2
+expect dirty 0
+expect stamp 2
+fzb_same 0 build/sim/f2.fzb
+expect file_ok 1
+expect steps_on >0
+# refused: the open project with unsaved changes; a file damaged after its CRC-32 was made; a header that lies
+fzb_groove 1
+expect dirty 1
+fzb_put 0 build/sim/f3.fzb
+expect file_put -1
+fzb_put 2 build/sim/bad_crc.fzb
+expect file_put -1
+fzb_put 2 build/sim/bad_section.fzb
+expect file_put -1
+wait 100
+fzb_same 2 build/sim/empty.fzb
+expect file_ok 1
+# the open project's unsaved changes stay while project3.fzb goes in, and the next autosave copies them again
+fzb_put 2 build/sim/f3.fzb
+expect file_put 0
+wait 300
+expect received 3
+expect dirty 1
+wait 5600
+expect autosaves 1
+reboot
+wait 600
+expect restored 1
+expect dirty 1
+fzb_same 0 build/sim/f2.fzb
+expect file_ok 1
+fzb_same 1 build/sim/f1.fzb
+expect file_ok 1
+fzb_same 2 build/sim/f3.fzb
+expect file_ok 1
+# a power cut after the fourth pattern of a file going into project2.fzb: the next start finishes it
+tap SAVE
+wait 1500
+expect dirty 0
+fzb_cut 4
+fzb_put 1 build/sim/f3.fzb
+expect file_put 0
+wait 300
+expect importing 1
+reboot
+wait 600
+expect busy 0
+fzb_same 1 build/sim/f3.fzb
+expect file_ok 1
+expect slot 0
+expect dirty 0

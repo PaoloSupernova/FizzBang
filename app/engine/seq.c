@@ -286,7 +286,7 @@ static void look_ahead(fzb_seq_t *q, const fzb_project_t *p, uint32_t t, uint32_
     }
 }
 
-static void run_tick(fzb_seq_t *q, fzb_project_t *p, fzb_engine_t *e, uint32_t off)
+static void run_tick(fzb_seq_t *q, const fzb_project_t *p, fzb_engine_t *e, uint32_t off)
 {
     uint32_t now = q->tick, t, k;
     fzb_lock_t locks[FZB_STEP_LOCKS];
@@ -348,7 +348,7 @@ static void tempo(fzb_seq_t *q, const fzb_project_t *p)
 static uint32_t ceil_fx(int32_t fx) { return fx <= 0 ? 0u : (uint32_t)((fx + 65535) / 65536); }
 
 /* external clock: the spread ticks before frame `limit_fx` (1/65536 frames from the block's start) */
-static void ext_spread(fzb_seq_t *q, fzb_project_t *p, fzb_engine_t *e, int32_t limit_fx, uint32_t frames)
+static void ext_spread(fzb_seq_t *q, const fzb_project_t *p, fzb_engine_t *e, int32_t limit_fx, uint32_t frames)
 {
     while (q->ext_left && q->ext_next_fx < limit_fx && ceil_fx(q->ext_next_fx) < frames) {
         if (q->playing && !q->ext_armed)
@@ -358,7 +358,7 @@ static void ext_spread(fzb_seq_t *q, fzb_project_t *p, fzb_engine_t *e, int32_t 
     }
 }
 
-static void ext_message(fzb_seq_t *q, fzb_project_t *p, fzb_engine_t *e, uint8_t st, uint32_t off, uint32_t frames)
+static void ext_message(fzb_seq_t *q, const fzb_project_t *p, fzb_engine_t *e, uint8_t st, uint32_t off, uint32_t frames)
 {
     switch (st) {
     case 0xF8: {
@@ -410,7 +410,7 @@ void fzb_seq_clock_in(fzb_seq_t *q, uint8_t status, uint32_t offset)
     }
 }
 
-void fzb_seq_render(fzb_seq_t *q, fzb_project_t *p, fzb_engine_t *e, uint32_t frames)
+void fzb_seq_render(fzb_seq_t *q, const fzb_project_t *p, fzb_engine_t *e, uint32_t frames)
 {
     q->nout = 0;
     if (q->send_stop) {

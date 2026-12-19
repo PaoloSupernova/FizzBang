@@ -127,7 +127,7 @@ With CLOCK IN on USB or MIDI IN, the sequencer follows that port's clock and Sta
 
 240 x 240, dark, with each track in its own colour, red round to blue, none pink or magenta. The theme's accent is fm1-base's amber palette.
 
-- The header (rows 0 to 31): the selected track's colour and number, the page's name (or a message for a moment), the tempo, the pattern playing, the transport, REC, KEYS and the unsaved-changes marker.
+- The header (rows 0 to 31): the selected track's colour and number, the page's name (or a message for a moment), the tempo, the pattern playing, the transport, REC, KEYS and the unsaved-changes marker. A message takes the header up to the transport: the tempo, the pattern and the marks wait until it goes, and its second part shows only where it fits (the reader says both parts).
 - The main area (rows 32 to 175): the page.
 - The encoder cells (rows 176 to 239): each encoder's parameter and value.
 
@@ -157,7 +157,7 @@ fm1-base's announce protocol sends the screen's text to fm1-reader on a computer
 
 - a page, when it opens, with its section ("FM OP2", "SETTINGS MIDI");
 - an encoder's parameter and value once the turn settles ("CUTOFF 64"; "CUTOFF 40 LOCK" for a step lock);
-- each message the header shows ("SAVED", "PASTED", "LOCKS FULL 256 A PATTERN"), warnings held until heard whole;
+- each message the header shows ("SAVED", "PASTED", "LOCKS FULL 256 A PATTERN"), warnings held until heard whole. Phase 4 adds "PROJECT 2 RECEIVED" (a project file from a computer, whole), "RESTORED" (a backup put back), and in the emulator alone "PROJECT LOADED UNSAVED" and "NOT A PROJECT" with the reason;
 - on request (the reader's WHERE), the whole screen: the page, the track, the pattern, playing or stopped, unsaved, and each encoder's parameter and value.
 
 Spoken text follows the screen's, with two changes: a sharp is said as SHARP ("C SHARP 2"), and a condition's A:B as "3 OF 4". `app/words.tsv` says how the reader speaks the screen's short forms ("TRK LEN" as "track length", "1/8T" as "eighth triplet"); plain words need no entry.

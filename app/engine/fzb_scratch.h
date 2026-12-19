@@ -47,6 +47,9 @@ int fzb_scratch_read(fzb_scratch_t *s, uint32_t off, void *dst, uint32_t n); /* 
 void fzb_scratch_begin(fzb_scratch_t *s);
 int fzb_scratch_erase_step(fzb_scratch_t *s);  /* one sector: 1 more to erase, 0 all erased, < 0 failed */
 int fzb_scratch_append(fzb_scratch_t *s, const void *src, uint32_t n);   /* 0, -1 full or failed */
+/* or, for data that comes in pieces (an import over USB): erase only the sectors the next n bytes need, then append
+ * them; commit as soon as the data is all there (the sectors past it stay as they were). 0 = ready */
+int fzb_scratch_prepare(fzb_scratch_t *s, uint32_t n);
 int fzb_scratch_commit(fzb_scratch_t *s, uint32_t tag);         /* verify, then the head: 0 = current now */
 void fzb_scratch_abandon(fzb_scratch_t *s);    /* a save given up: the current copy stays */
 

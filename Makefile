@@ -9,6 +9,11 @@
 #   make sanitize   the same under AddressSanitizer and UndefinedBehaviorSanitizer
 #   make golden     rewrite tests/golden/engine.txt (after a deliberate change to the sound)
 #   make wav        every scene as a WAV file in build/wav
+#   make companion-test   the projects as files, through fm1-base's companion services on the simulator
+#   make wasm-golden      the golden hashes with the engine as WebAssembly (Emscripten and Node)
+#   make emu-test         the browser emulator in headless Chrome (Emscripten, Node, Playwright)
+#   make shots      the manual's screen pictures and diagrams, and docs/img/screen.png
+#   make site       a preview of the site in build/site (Emscripten)
 CC ?= cc
 OUT := build/host
 ENGINE := $(wildcard app/engine/*.c)
@@ -18,7 +23,7 @@ CFLAGS ?= -O2
 ENGINE_STRICT := -Werror -Wconversion -Wno-sign-conversion
 
 TESTS := engine_test seq_test format_test scratch_test store_test fuzz_format
-all: $(OUT)/fzb_render $(addprefix $(OUT)/,$(TESTS))
+all: $(OUT)/fzb_render $(OUT)/fzb_tool $(addprefix $(OUT)/,$(TESTS))
 
 $(OUT)/engine.a: $(ENGINE) app/engine/*.h | $(OUT)
 	rm -f $(OUT)/eng_*.o
@@ -36,6 +41,9 @@ $(OUT)/store_test: tests/store_test.c tests/project_check.h app/app.h $(OUT)/eng
 	$(CC) $(CFLAGS) -std=c99 -ffp-contract=off -Iapp -Iapp/engine -Ibase/include -Itests -w -o $@ $< $(OUT)/engine.a -lm
 
 $(OUT)/%_test: tests/%_test.c tests/project_check.h $(OUT)/engine.a
+	$(CC) $(CFLAGS) $(CFLAGS_COMMON) -Itests -Wno-unused-function -o $@ $< $(OUT)/engine.a -lm
+
+$(OUT)/fzb_tool: tests/fzb_tool.c tests/project_check.h $(OUT)/engine.a
 	$(CC) $(CFLAGS) $(CFLAGS_COMMON) -Itests -Wno-unused-function -o $@ $< $(OUT)/engine.a -lm
 
 $(OUT)/fuzz_format: tests/fuzz_format.c tests/project_check.h $(OUT)/engine.a
@@ -59,19 +67,55 @@ golden: $(OUT)/fzb_render
 	$(OUT)/fzb_render --write tests/golden/engine.txt
 
 # the app in fm1-base's host simulator: its scripts, then a long run of random input (tests/monkey.py)
-SIM_SCRIPTS := smoke data ui
+SIM_SCRIPTS := smoke data ui files backup
 SIM_RUN = mkdir -p build/sim && python3 tests/monkey.py build/sim/monkey.txt && \
+	python3 tests/make_files.py $(OUT)/fzb_tool build/sim && \
 	for s in $(SIM_SCRIPTS); do app/build/host/fizzbang_host app/tests/$$s.txt build/sim || exit 1; done && \
 	app/build/host/fizzbang_host build/sim/monkey.txt build/sim
-sim:
+sim: $(OUT)/fzb_tool
 	./build.sh --host
 	$(SIM_RUN)
 
 # the same under the sanitisers; the plain simulator is built again after
-sim-sanitize:
+sim-sanitize: $(OUT)/fzb_tool
 	CC=$(CURDIR)/tests/cc-sanitize.sh ./build.sh --host
 	ASAN_OPTIONS=detect_leaks=0 $(SIM_RUN)
+	ASAN_OPTIONS=detect_leaks=0 python3 tests/companion_test.py app/build/host/fizzbang_host $(OUT)/fzb_tool
 	./build.sh --host
+
+# the projects as files through fm1-base's companion services, as a computer sends them (tests/companion_test.py)
+companion-test: $(OUT)/fzb_tool
+	./build.sh --host
+	python3 tests/companion_test.py app/build/host/fizzbang_host $(OUT)/fzb_tool
+
+# the browser emulator in headless Chrome (Playwright): FizzBang's panel, its .fzb round trip and WAV export, the WAV
+# the same bytes as the host's render (tests/emu_test.py). Needs Emscripten (./build.sh --web).
+emu-test: $(OUT)/fzb_tool
+	./build.sh --web
+	mkdir -p build/sim && $(OUT)/fzb_tool groove build/sim/groove.fzb
+	python3 tests/emu_test.py app/build/emu build/sim/groove.fzb $(OUT)/fzb_tool build/sim/emu.png
+
+# the golden hashes from the engine compiled to WebAssembly as the browser emulator compiles it (Emscripten), run by
+# Node (tests/wasi_run.mjs): the browser plays the same numbers as the FM-1's build
+EMCC ?= emcc
+wasm-golden:
+	mkdir -p build/wasm
+	$(EMCC) -O2 -ffp-contract=off -std=c99 -Iapp/engine -Ibase/include -Ihost -sSTANDALONE_WASM \
+		-sINITIAL_MEMORY=67108864 -sSTACK_SIZE=1048576 -o build/wasm/fzb_render.wasm host/fzb_render.c host/scenes.c $(ENGINE)
+	node tests/wasi_run.mjs build/wasm/fzb_render.wasm > build/wasm/hashes.txt
+	awk 'NR==FNR { if ($$1 !~ /^#/) want[$$1] = $$2; next } { n++; if (want[$$1] != $$2) { bad++; print "differs:", $$1 } } \
+		END { print "wasm golden: " n " scenes, " bad + 0 " differ"; exit (bad > 0 || n == 0) }' tests/golden/engine.txt build/wasm/hashes.txt
+
+# the manual's pictures of the screen and the release's screenshot (app/docs/shots.txt), its diagrams
+# (tools/draw_panel.py), and a preview of the site in build/site (tools/site.py; the emulator built first)
+shots:
+	./build.sh --host
+	app/build/host/fizzbang_host app/docs/shots.txt app/docs/img
+	mv app/docs/img/screen.png docs/img/screen.png && rm -f app/docs/img/midi_out.txt
+	python3 tools/draw_panel.py app/docs/img
+site:
+	./build.sh --web
+	python3 tools/site.py build/site
 
 # a libFuzzer build of the loader fuzzer (clang with its sanitiser runtimes), for CI or a longer local run
 libfuzz:
@@ -93,4 +137,4 @@ sanitize:
 clean:
 	rm -rf build
 
-.PHONY: all test golden wav sanitize libfuzz sim sim-sanitize clean
+.PHONY: shots site companion-test emu-test wasm-golden all test golden wav sanitize libfuzz sim sim-sanitize clean

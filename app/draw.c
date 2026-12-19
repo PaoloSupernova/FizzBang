@@ -73,14 +73,16 @@ static uint32_t head_sig(void)
 static void draw_head(void)
 {
     char t[24];
-    int32_t x;
+    int32_t x, msg;
     cv_begin(240, 32, C_BLACK);
     cv_rect(6, 8, 16, 16, TRACK_RGB[ui.track]);             /* the selected track */
     int_text(ui.track + 1, t);
     text_mid(14, 9, &FONT_XS, t, C_BLACK);
-    if (plat_ms() < ui.msg_until) {
-        x = cv_text(30, 8, &FONT_B, ui.msg[0], ui.msg_warn ? C_WARN : C_WHITE);
-        cv_text(x + 6, 8, &FONT_B, ui.msg[1], ui.msg_warn ? C_WARN : C_HI);
+    msg = plat_ms() < ui.msg_until;
+    if (msg) {                                              /* a message has the head up to the transport; its */
+        x = cv_text(30, 8, &FONT_B, ui.msg[0], ui.msg_warn ? C_WARN : C_WHITE);   /* second part only if it fits */
+        if (ui.msg[1][0] && x + 6 + text_w(&FONT_B, ui.msg[1]) <= 214 - (ui.rec ? 12 : 0))
+            cv_text(x + 6, 8, &FONT_B, ui.msg[1], ui.msg_warn ? C_WARN : C_HI);   /* (the reader says both) */
     } else {
         cv_text(30, 8, &FONT_B, PAGES[ui.page].name, C_WHITE);
     }
@@ -97,6 +99,8 @@ static void draw_head(void)
         cv_rect(x - 8, 12, 8, 8, C_WARN);
         x -= 12;
     }
+    if (msg)
+        goto line;
     fixed_text(proj.tempo10 * 10, t);
     t[strlen(t) - 1u] = 0;
     text_right(x, 3, &FONT_T, t, C_GRAY);
@@ -107,6 +111,7 @@ static void draw_head(void)
         cv_rect(x - 40, 12, 6, 6, data_saving() ? C_WHITE : C_LOCK);
     if (ui.keys_mode)
         text_right(x - 46, 10, &FONT_T, "KEYS", C_GRAY);
+line:
     cv_rect(0, 31, 240, 1, C_LINE);
     cv_blit(0, 0);
 }

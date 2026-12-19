@@ -10,4 +10,6 @@ Each item FizzBang uses or ships that it did not write. FizzBang's own code is G
 
 fm1-base lists its own third-party parts (fonts under SIL OFL 1.1, JieLi SDK files fetched at build time under Apache-2.0, FatFs and others) in `base/LICENSING.md`. A FizzBang build that ships any of them carries those notices.
 
+Tools the tests use, which FizzBang neither ships nor links: Emscripten (MIT and University of Illinois/NCSA), Node.js (MIT), Playwright for Python (Apache-2.0) and Chrome or Chromium. The emulator's WebAssembly is fm1-base's and FizzBang's own code; Emscripten adds only its runtime support, under its own licences.
+
 Not used, by rule: M-VAVE's FM1 Open engine binary; Ableton Link; code, kits or presets from other FM-1 drum firmwares.

@@ -105,7 +105,7 @@ void fzb_seq_select(fzb_seq_t *q, const fzb_project_t *p, uint32_t pattern);   /
 void fzb_seq_queue(fzb_seq_t *q, const uint8_t *patterns, uint32_t n);         /* a chain, from the next pattern */
 void fzb_seq_set_clock(fzb_seq_t *q, int source);
 void fzb_seq_clock_in(fzb_seq_t *q, uint8_t status, uint32_t offset);
-void fzb_seq_render(fzb_seq_t *q, fzb_project_t *p, fzb_engine_t *e, uint32_t frames);
+void fzb_seq_render(fzb_seq_t *q, const fzb_project_t *p, fzb_engine_t *e, uint32_t frames);
 uint32_t fzb_seq_step_of(const fzb_seq_t *q, const fzb_project_t *p, uint32_t t);   /* the playhead's step on track t */
 uint32_t fzb_seq_ext_bpm10(const fzb_seq_t *q);                                     /* the external clock's tempo x10 */
 /* live recording: a hit on track t now, velocity 1..127; quantise 1 = on the nearest step, 0 = with its timing.

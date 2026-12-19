@@ -41,7 +41,7 @@ From the render (or locked against it):
     fzb_seq_init(q, fs)
     fzb_seq_play(q, p, from_song) / fzb_seq_stop(q) / fzb_seq_select(q, p, pattern) / fzb_seq_queue(q, list, n)
     fzb_seq_clock_in(q, status, offset)      each clock message with its frame in the block
-    fzb_seq_render(q, p, e, frames)          before fzb_render: queues this block's hits in the engine
+    fzb_seq_render(q, p, e, frames)          before fzb_render: queues this block's hits in the engine; p read-only (Phase 4)
     q->out[0 .. q->nout)                     this block's events for the app: hits (for MIDI out), clock, transport
 
 ## Tests

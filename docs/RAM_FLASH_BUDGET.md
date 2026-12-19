@@ -71,13 +71,13 @@ The scratch uses the compact encoding of the format: each track's steps only up 
 | Clipboard: a pattern and a sound (Phase 3; no undo) | 3,208 |
 | Reverb: eight lines and two diffusers (15,638 int16 samples), 100 ms mono pre-delay (Phase 1) | 40,102 |
 | Delay: stereo int16, 1.0 s per side (Phase 1) | 176,480 |
-| Total | 293,366 (286.5 KiB) |
+| Total | 293,366 (286.5 KiB): Phase 4 adds nothing here; an import builds each object in the data layer's object buffer |
 
 That leaves about 38 to 46 KB of the 336 KB pool for fm1-base's other pool buffers and a reserve. Maximum delay time follows the measured budget: each 0.1 s of stereo delay costs 17,647 B. If the measured pool is tighter, the delay shortens first.
 
 ### `.data` and `.bss` plan (est.)
 
-Platform 27 KB; the engine's state 11,512 B (Phase 1: eight voices, the effects, a 64-hit queue); the sine table 4,100 B (Phase 1); the sequencer 1,880 B and the data layer's object buffer 3,840 B and state 224 B (Phase 2); the UI's state 204 B, the settings 24 B and the timed MIDI queue 560 B (Phase 3); MIDI and misc 1 KB. About 50 KB of the 96 KB.
+Platform 27 KB; the engine's state 11,512 B (Phase 1: eight voices, the effects, a 64-hit queue); the sine table 4,100 B (Phase 1); the sequencer 1,880 B and the data layer's object buffer 3,840 B and state 224 B (Phase 2); the UI's state 204 B, the settings 24 B and the timed MIDI queue 560 B (Phase 3); the project files' state 196 B (Phase 4: each slot's parts, size and CRC-32, and a write under way); MIDI and misc 1 KB. About 50 KB of the 96 KB. The browser emulator's own buffers (`app/web.c`: a .fzb, an offline engine's memory and state) exist in the WebAssembly only. A restore borrows the data layer's object buffer, as `APP_BACKUP_BUF` asks.
 
 ## CPU (for Phase 6; recorded now because it bounds the design)
 

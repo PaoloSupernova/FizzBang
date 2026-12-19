@@ -173,9 +173,31 @@ int fzb_scratch_erase_step(fzb_scratch_t *s)
     return 1;
 }
 
+/* the sectors the data up to pos + n (not included) touches are erased: appending there is safe */
+static int erased_to(const fzb_scratch_t *s, uint32_t end)
+{
+    uint32_t run;
+    if (s->state == FZB_SCR_WRITING || !end)
+        return 1;
+    return s->state == FZB_SCR_ERASING && phys(end - 1u, &run) / FZB_FLASH_SECTOR < s->esec;
+}
+
+int fzb_scratch_prepare(fzb_scratch_t *s, uint32_t n)
+{
+    if (s->state != FZB_SCR_ERASING && s->state != FZB_SCR_WRITING)
+        return -1;
+    if (n > fzb_scratch_capacity(s) - s->wpos)
+        return -1;
+    while (!erased_to(s, s->wpos + n))                  /* (one sector a call of erase_step: as few as the bytes need) */
+        if (fzb_scratch_erase_step(s) < 0)
+            return -1;
+    return 0;
+}
+
 int fzb_scratch_append(fzb_scratch_t *s, const void *src, uint32_t n)
 {
-    if (s->state != FZB_SCR_WRITING || n > fzb_scratch_capacity(s) - s->wpos) {
+    if ((s->state != FZB_SCR_WRITING && s->state != FZB_SCR_ERASING) || n > fzb_scratch_capacity(s) - s->wpos ||
+        !erased_to(s, s->wpos + n)) {
         s->state = FZB_SCR_FAILED;
         return -1;
     }
@@ -193,7 +215,7 @@ int fzb_scratch_commit(fzb_scratch_t *s, uint32_t tag)
     uint8_t h[FZB_SCRATCH_HEAD], back[FZB_SCRATCH_HEAD];
     uint32_t seq = s->cur >= 0 ? s->seq[s->cur] + 1u : 1u, i;
     int err;
-    if (s->state != FZB_SCR_WRITING)
+    if (s->state != FZB_SCR_WRITING && !(s->state == FZB_SCR_ERASING && s->esec > 0u))   /* (the head's sector, at least) */
         return -1;
     if (data_crc(s, s->tgt, s->wpos, &err) != s->crc || err) {   /* read back: what the flash holds is what was sent */
         s->state = FZB_SCR_FAILED;

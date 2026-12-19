@@ -131,6 +131,23 @@ How the FM-1 uses the slots and the scratch:
 
 The largest project does not fit the scratch (about 14 full patterns do). Then autosave pauses until the next SAVE, and SAVE still writes the slot, without its copy in the scratch first.
 
+## Projects as files (Phase 4)
+
+fm1-base's companion services (`base/docs/COMPANION.md`, `companion = true` in `app/fm1.toml`) show a computer three files, `project1.fzb` to `project3.fzb` (kind project, readable and writable, not deletable). `app/files.c` makes them.
+
+**Reading** builds the .fzb as it goes from the slot's store objects, decoding nothing: the 16-byte header (the project object's format version, the body's length and CRC-32), the project object's sections up to its save stamp, and patterns 1 to 16, each pattern section's index set to its number. A pattern with no object, or one with no section, gives the empty pattern's 31 bytes, as `fzb_save_fzb` writes them (a first SAVE writes no object for a pattern that was and stayed empty). So a slot's file is byte for byte the .fzb of its last save. A slot never saved is an empty file. The sizes and CRCs are cached per slot until a save, an import or a restore changes it; a read while a save or an import writes that slot answers busy.
+
+**Writing** goes through the autosave scratch, so a cut cable or a power cut never leaves half a project in a slot:
+
+1. The begin gives the size: 16 + up to 44,924 bytes of sections (the scratch's 44,936 less its 12-byte prefix), so the largest projects cannot be sent. The open slot refuses while it has unsaved changes. The FM-1 refuses while it plays (busy), and an autosave under way gives way.
+2. The header comes first and is checked (magic, a version from 1 to the current, the header's size, the body's length). The scratch gets a prefix of kind save, the target slot and the slot's stamp + 1. Each piece after it erases only the sectors it needs (`fzb_scratch_prepare`) and goes in. Each section's head is checked as it passes: a type this version knows, each pattern once and in range, each section small enough for its store object.
+3. The commit checks the body's CRC-32 against the header's and that the last section ended with the file, then commits the scratch copy. Until then the slot and the scratch's old copy are as they were. A write with nothing new for 10 seconds is given up.
+4. For the open slot, the project loads from the scratch as a LOAD would and saves each object a step a frame (SAVE, forced). For another slot, an import writes patterns 1 to 16 a frame each, from the file's sections as they are (an empty object for a pattern the file leaves out), and the project object with the stamp last. The open project stays open and playing.
+
+A power cut after the commit changes nothing: at the next start, a save in the scratch for a slot that is not open, one past that slot's stamp, finishes as an import; one for the open slot finishes as the save it is. The open project's unsaved changes lose their autosave copy when a file takes the scratch, so the next autosave comes as soon as the panel is idle.
+
+**Backup and restore** (`backup = true`, `base/docs/BACKUP.md`): the settings object and the 51 slot objects, all or nothing, as a `.fzbak` file (magic `FZBK`, version 1). A backup finishes a save or an import under way first; nothing is saved while it streams. After a restore, the settings and the open slot load again from the flash, and the scratch is cleaned, so no older autosave comes back over the restored project.
+
 ## Reading safely
 
 No loader trusts its input. Each read is bounded by its section, and each section by the file. A section that runs past the end fails the load; a damaged CRC, a wrong magic or a newer version fails it too, and the loader leaves a fresh project, never half of one. A section of a type the reader does not know is skipped. A payload shorter than the reader expects leaves the rest at their defaults; a longer one has its extra bytes ignored. After every load, `fzb_project_sanitise` forces each field into its range and sorts and caps the locks.

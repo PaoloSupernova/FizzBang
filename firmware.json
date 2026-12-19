@@ -7,10 +7,13 @@
   "tagline": "an FM drum machine",
   "description": "An eight-track FM drum machine: four-operator voices with noise, filter and drive on each track, step locks and step conditions, delay, reverb, compressor and bitcrush. Pure synthesis, free and open source.",
   "tags": ["drum-machine", "sequencer", "fm"],
+  "install": "https://paolosupernova.github.io/fizzbang/install/",
+  "site": "https://paolosupernova.github.io/fizzbang/",
   "source": "https://github.com/PaoloSupernova/fizzbang",
+  "screenshot": "docs/img/screen.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
-    "features": ["usb-audio-in", "velocity", "pressure", "screen-reader"]
+    "features": ["usb-audio-in", "velocity", "pressure", "screen-reader", "backup", "companion"]
   }
 }

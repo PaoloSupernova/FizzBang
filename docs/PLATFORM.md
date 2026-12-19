@@ -59,7 +59,7 @@ Optional hooks FizzBang plans to use: `APP_TOUCH` (key velocity), `APP_TICK_FAST
 
 ## fm1.toml (`app/fm1.toml`)
 
-Phase 1 has the name, package identity (`FM-1_47`, provisional), USB names, the engine as `o2` units, the words file, USB audio output off (USB audio input, the FM-1 recorded by a computer, stays at fm1-base's default: on), and the firmware.json fields. No `ble`, `wifi` or `link` lines: all off. Later phases add `companion = true` (projects as files for the web page), `backup = true` and `backlight = true`. `app.h` defines `APP_TOUCH` for velocity and `APP_CANVAS_PX` for 48-row drawing strips. The browser emulator is a build flag (`./build.sh --web`), not an fm1.toml line.
+Phase 1 has the name, package identity (`FM-1_47`, provisional), USB names, the engine as `o2` units, the words file, USB audio output off (USB audio input, the FM-1 recorded by a computer, stays at fm1-base's default: on), and the firmware.json fields. No `ble`, `wifi` or `link` lines: all off. Phase 4 added `companion = true` (projects as files for the web page), `backup = true`, the emulator's parts, `install_app` and the firmware.json addresses (`install`, `site`, `screenshot`). `backlight = true` waits for the hardware. `app.h` defines `APP_TOUCH` for velocity and `APP_CANVAS_PX` for 48-row drawing strips. The browser emulator is a build flag (`./build.sh --web`), not an fm1.toml line.
 
 ## Repository layout (approved in Phase 0, settled in Phase 1)
 
@@ -69,11 +69,15 @@ fm1-base's template, its release workflow and the Firmware Hub's shared builder 
       base/          fm1-base submodule (pinned)
       app/           fm1.toml, app.h, words.tsv, tests/ (simulator scripts), and the app's own unity build:
                      app.c (render, MIDI), data.c (slots, settings, saves), fields.c (pages and encoders),
-                     draw.c (the screen), ui.c (buttons, keys, lights, screen reader) (docs/UI.md)
+                     draw.c (the screen), ui.c (buttons, keys, lights, screen reader) (docs/UI.md),
+                     files.c (projects as files), web.c (the emulator's exports)
+        web/         the emulator's own parts (web/emu/) and the install page's checklist (install_app.js)
+        docs/        the manual (MANUAL.md) and its pictures; site/landing.md is the site's front page
         engine/      the sound engine, sequencer and project format (docs/ENGINE.md, SEQUENCER.md, FORMAT.md)
       host/          offline renderer and test scenes
       tests/         unit tests and golden hashes
-      docs/  web/  kits/  .github/workflows/  (web, kits and CI arrive in later phases)
+      tools/         site.py (the site), draw_panel.py (the manual's diagrams)
+      docs/  kits/  .github/workflows/  (kits and CI arrive in later phases)
       build.sh       base/tools/build.py app "$@"
       Makefile       host builds and tests (docs/TESTING.md)
       CLAUDE.md  LICENSE  THIRD_PARTY.md  README.md  firmware.json (written by the build)
@@ -92,4 +96,16 @@ From the FizzBang folder in the Linux home directory. None of these commands tou
 For the browser emulator, install Emscripten 6.0.10 from emsdk (the version fm1-base's release workflow pins) and run:
 
     ./build.sh --web
-    python3 -m http.server -d app/build/emu 8000      # open http://localhost:8000 in Chrome on Windows
+    make site                                          # the site, the emulator in it, in build/site
+    python3 -m http.server -d build/site 8000          # open http://localhost:8000 in Chrome on Windows
+
+Phase 4 built and tested the emulator in this workspace with Ubuntu's Emscripten 3.1.6, because emsdk's downloads were blocked here. Two things differ from 6.0.10: 3.1.6 calls the stack setting `TOTAL_STACK`, so a small wrapper renamed fm1-base's `-sSTACK_SIZE` for it, and its JavaScript runtime would not run a command-line program under Node 22, so `make wasm-golden` builds a standalone WebAssembly program (`tests/wasi_run.mjs`). With emsdk 6.0.10 none of that applies.
+
+## The browser emulator and the site (Phase 4)
+
+- `app/web.c` (`APP_WEB` in `app.h`): exports for the emulator's page, compiled into the WebAssembly only. fm1-base's host build turns `__attribute__` off inside the app's files, so exports must live here, where `web/emu/emu_web.c` includes it after the app.
+- `app/web/emu/app.js` and `app_worklet.js`: FizzBang's panel below the FM-1 (save and open a .fzb, WAV export, the keyboard shortcuts), and its worklet side.
+- `emu = ["midi", "backup", "data", "port"]`: Web MIDI in and out (clock and transport included), backups, the data kept in the browser, and the port that lets the Projects page reach the emulator in another tab.
+- `companion = true` (`app/files.c`) and `backup = true` (`APP_BACKUP_*` in `app.h`, hooks in `app.c`).
+- `install_app = "web/install_app.js"`: the install page's checklist (`docs/SITE.md`).
+- `tools/site.py` builds the site: a preview without a package now, the release site through fm1-base's `make_site.py` from a release package (Phase 7).

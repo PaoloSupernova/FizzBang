@@ -129,4 +129,6 @@ Delay and reverb lines are int16 with 6 dB of headroom. A delay longer than the 
     fzb_set_tempo(e, bpm)                fzb_engine_seed(e, seed)
     fzb_track_active(e, t)               fzb_comp_gr_db(e)
 
+An offline render (`app/engine/offline.c`, `fzb_offline.h`) plays a project's pattern a number of times, or its song, then two seconds of tail, on an engine and a sequencer of its own: the emulator's WAV export uses it at 44,100 Hz, and `tests/fzb_tool.c` renders the same for the emulator's test. `fzb_seq_render` now takes the project read-only (it never wrote to it), so an offline render shares the open project with the live sequencer.
+
 `fzb_trigger` and `fzb_render` share a queue: an app that triggers from its main loop while the render runs in the audio interrupt locks around the trigger (`plat_lock`), as `app/app.c` does.

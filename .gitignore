@@ -2,3 +2,4 @@ build/
 app/build/
 # words files: published with the site once the common list is filtered (docs/PHASE0_REPORT.md D11)
 app/web/words/
+__pycache__/

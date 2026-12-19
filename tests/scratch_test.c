@@ -49,11 +49,13 @@ static int op(void)                            /* 1: this operation is the one t
     return 0;
 }
 
+static uint32_t erases;
 static int f_erase(void *ctx, uint32_t off)
 {
     int c = op();
     uint32_t i;
     (void)ctx;
+    erases++;
     if (c < 0 || off % 4096u || off >= FLASH)
         return -1;
     for (i = 0; i < 4096u; i++)
@@ -99,19 +101,21 @@ static void fill(uint8_t *d, uint32_t n, uint32_t seed)
     }
 }
 
-/* a whole save: begin, erase, append in chunks of 300, commit */
+/* a whole save: begin, erase, append in chunks of 300, commit; or with pieces set, as an import over USB does: each
+ * chunk of 512 erasing only the sectors it needs first (fzb_scratch_prepare) */
+static int pieces;
 static int save(fzb_scratch_t *s, const uint8_t *d, uint32_t n, uint32_t tag)
 {
-    uint32_t pos = 0;
+    uint32_t pos = 0, chunk = pieces ? 512u : 300u;
     int e;
     fzb_scratch_begin(s);
-    while ((e = fzb_scratch_erase_step(s)) > 0)
+    while (!pieces && (e = fzb_scratch_erase_step(s)) > 0)
         ;
-    if (e < 0)
+    if (!pieces && e < 0)
         return -1;
     while (pos < n) {
-        uint32_t m = n - pos < 300u ? n - pos : 300u;
-        if (fzb_scratch_append(s, d + pos, m))
+        uint32_t m = n - pos < chunk ? n - pos : chunk;
+        if ((pieces && fzb_scratch_prepare(s, m)) || fzb_scratch_append(s, d + pos, m))
             return -1;
         pos += m;
     }
@@ -207,6 +211,54 @@ int main(void)
            old_ok, new_ok, neither);
     CHECK(neither == 0u, "a power cut at any step leaves old or new data whole: %u neither", neither);
     CHECK(new_ok >= 1u && old_ok >= total - 1u, "the new copy only once its head is written");
+
+    /* the same, the data in pieces, each erasing what it needs (an import): over a copy whose later sectors still
+     * hold an older save's bytes, then a cut at each operation */
+    pieces = 1;
+    reboot(&s);
+    {
+        uint32_t erases_before;
+        static uint8_t keep2[FLASH];
+        memset(flash, 0xFF, sizeof flash);
+        reboot(&s);
+        pieces = 0;
+        save(&s, data_x, cap, 30);                  /* both copies full of older data */
+        save(&s, data_y, cap, 31);
+        pieces = 1;
+        reboot(&s);
+        erases_before = erases;
+        CHECK(save(&s, data_x, 5000u, 32) == 0 && holds(&s, data_x, 5000u, 32), "a save in pieces is read back");
+        CHECK(erases - erases_before == 2u, "5,000 bytes in pieces erase 2 sectors, not 11: %u", erases - erases_before);
+        reboot(&s);
+        CHECK(holds(&s, data_x, 5000u, 32), "and is found after a restart, the older bytes past it ignored");
+        CHECK(gaps_clear(), "the gaps still erased");
+        memcpy(keep2, flash, sizeof flash);
+        cut_at = 0xFFFFFFFFu;
+        ops = 0;
+        save(&s, data_y, ny, 33);
+        total = ops;
+        old_ok = new_ok = neither = 0;
+        for (k = 1; k <= total + 1u; k++) {
+            memcpy(flash, keep2, sizeof flash);
+            reboot(&s);
+            cut_at = k;
+            ops = 0;
+            save(&s, data_y, ny, 33);
+            reboot(&s);
+            if (holds(&s, data_x, 5000u, 32))
+                old_ok++;
+            else if (holds(&s, data_y, ny, 33))
+                new_ok++;
+            else
+                neither++;
+        }
+        printf("in pieces: %u flash operations; a cut at each: %u left the old copy, %u the new, %u neither\n", total,
+               old_ok, new_ok, neither);
+        CHECK(neither == 0u && new_ok >= 1u, "in pieces too, a power cut leaves old or new data whole");
+        memcpy(flash, keep2, sizeof flash);
+        reboot(&s);
+    }
+    pieces = 0;
 
     /* a damaged current copy: the other one, older, is used */
     reboot(&s);

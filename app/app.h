@@ -38,6 +38,32 @@ void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
+/* backup and restore of the whole FM-1 over USB (fm1.toml backup = true; base/web/backup, the emulator's backup part):
+ * the settings and the three slots' objects, all or nothing. A restore borrows fzb_io_buf (data.c) */
+#define FZB_SLOT_OBJ_LIST(s) OBJ_PROJ0 + (s) * 17u + 0u, OBJ_PROJ0 + (s) * 17u + 1u, OBJ_PROJ0 + (s) * 17u + 2u, \
+    OBJ_PROJ0 + (s) * 17u + 3u, OBJ_PROJ0 + (s) * 17u + 4u, OBJ_PROJ0 + (s) * 17u + 5u, OBJ_PROJ0 + (s) * 17u + 6u, \
+    OBJ_PROJ0 + (s) * 17u + 7u, OBJ_PROJ0 + (s) * 17u + 8u, OBJ_PROJ0 + (s) * 17u + 9u, OBJ_PROJ0 + (s) * 17u + 10u, \
+    OBJ_PROJ0 + (s) * 17u + 11u, OBJ_PROJ0 + (s) * 17u + 12u, OBJ_PROJ0 + (s) * 17u + 13u, OBJ_PROJ0 + (s) * 17u + 14u, \
+    OBJ_PROJ0 + (s) * 17u + 15u, OBJ_PROJ0 + (s) * 17u + 16u
+#define APP_BACKUP_OBJS {OBJ_SETTINGS, FZB_SLOT_OBJ_LIST(0), FZB_SLOT_OBJ_LIST(1), FZB_SLOT_OBJ_LIST(2)}
+#define APP_BACKUP_MAGIC 0x4B425A46u     /* "FZBK" */
+#define APP_BACKUP_VERSION 1u
+#define APP_BACKUP_WHAT "replaces all three projects"
+extern uint8_t fzb_io_buf[];
+#define APP_BACKUP_BUF fzb_io_buf
+int app_backup_playing(void);
+void app_backup_flush(void);
+void app_backup_hold(int on);
+void app_backup_restored(void);
+
+/* the browser emulator's own exports: the project out and in, a WAV render (app/web.c, app/web/emu/) */
+#define APP_WEB
+
+/* the projects as files for a computer (fm1.toml companion = true; app/files.c, docs/FORMAT.md) */
+#define APP_FILES
+#define APP_FILE_READ_BUSY
+#define APP_COMPANION_EXTRAS "fzb=1"
+
 /* the 10 kHz tick: MIDI clock, transport and the sequencer's notes out on time (app.c) */
 #define APP_TICK_FAST
 void app_tick_fast(void);
